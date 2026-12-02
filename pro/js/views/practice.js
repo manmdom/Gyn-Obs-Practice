@@ -1,6 +1,6 @@
 // views/practice.js
 import { shared, recordAnswer, toggleBookmark, isBookmarked, getNote, setNote, pushRecent, patchPro, pro } from "../store.js";
-import { Q, esc, topicFor, topics, hasSpecificWrong } from "../data.js";
+import { Q, esc, topicFor, topics, discOf, hasSpecificWrong } from "../data.js";
 import { figHtml, vidsHtml, bindLightbox, toast, LETTERS, meter } from "../components.js";
 import { checkBadges } from "../gamify.js";
 import { stats } from "../store.js";
@@ -15,7 +15,11 @@ export function renderPractice(view, params) {
   if (params.get("area")) f.area = params.get("area");
   if (params.get("kind")) f.kind = params.get("kind");
   if (params.get("topic")) { const tp = params.get("topic"); f.topic = /^\d+$/.test(tp) ? "t:" + tp : tp; }
-  if (params.get("chapter")) { f.topic = "c:" + params.get("chapter"); f.area = params.get("area") || f.area; }
+  if (params.get("chapter")) {
+    const ar = params.get("area") || f.area, ch = params.get("chapter");
+    const q0 = Q.find(q => q.area === ar && q.chapter === ch), t0 = q0 && topicFor(q0);
+    if (t0) { f.topic = "t:" + t0.id; f.area = t0.group; } else { f.topic = "out"; f.area = ar; }
+  }
   if (params.get("status")) f.status = params.get("status");
   if (params.get("id")) { const i = list.findIndex(q => String(q.id) === params.get("id")); if (i >= 0) idx = i; }
 
@@ -75,7 +79,7 @@ export function renderPractice(view, params) {
 function topicOptions() {
   const groups = {};
   topics.forEach(t => (groups[t.group] ||= []).push(t));
-  const matchAK = q => (f.area === "all" || q.area === f.area) && (f.kind === "all" || q.kind === f.kind);
+  const matchAK = q => (f.area === "all" || discOf(q) === f.area) && (f.kind === "all" || q.kind === f.kind);
   const count = pred => Q.filter(q => matchAK(q) && pred(q)).length;
   let html = `<option value="all">All topics (${count(() => true)})</option>`;
   for (const [g, arr] of Object.entries(groups)) {
@@ -111,7 +115,7 @@ function current(q) { return shared().answers[q.id]; }
 function buildList() {
   const s = shared();
   list = Q.filter(q => {
-    if (f.area !== "all" && q.area !== f.area) return false;
+    if (f.area !== "all" && discOf(q) !== f.area) return false;
     if (f.kind !== "all" && q.kind !== f.kind) return false;
     if (f.topic === "out") { if (topicFor(q)) return false; }
     else if (f.topic.startsWith("t:")) { const t = topics.find(t2 => "t:" + t2.id === f.topic); if (topicFor(q) !== t) return false; }
@@ -162,7 +166,7 @@ function show(view) {
   host.innerHTML = `
     <div class="qcard">
       <div class="qmeta">
-        <span class="tag ${q.area === "Obstetrics" ? "obs" : "gyn"}">${esc(q.area)}</span>
+        <span class="tag ${discOf(q) === "Obstetrics" ? "obs" : "gyn"}">${esc(discOf(q))}</span>
         <span class="tag">${esc(q.kind)}</span>
         <span class="tag" dir="auto">${esc(q.chapter)}</span>
         ${t ? `<span class="tag topic" dir="auto">${t.id}. ${esc(t.label)}</span>` : `<span class="tag">Outside curriculum</span>`}

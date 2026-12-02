@@ -1,5 +1,5 @@
 // views/search.js — global search across stems, options, chapters, explanations.
-import { Q, esc, topicFor } from "../data.js";
+import { Q, esc, topicFor, discOf } from "../data.js";
 import { shared } from "../store.js";
 
 export function renderSearch(view, params) {
@@ -25,7 +25,7 @@ export function renderSearch(view, params) {
     const term = input.value.trim().toLowerCase();
     const s = shared();
     let hits = Q.filter(q => {
-      if (area.value !== "all" && q.area !== area.value) return false;
+      if (area.value !== "all" && discOf(q) !== area.value) return false;
       if (kind.value !== "all" && q.kind !== kind.value) return false;
       if (!term) return true;
       const hay = [q.stem, q.chapter, q.area, q.kind, q.why, q.hy, q.pearl, ...(q.options || []), (topicFor(q) || {}).label || ""].join(" ").toLowerCase();

@@ -1,5 +1,5 @@
 // views/analytics.js — performance analytics + personalized recommendations (data-only, works without AI).
-import { Q, esc, topicFor, accuracyBy } from "../data.js";
+import { Q, esc, topicFor, discOf, accuracyBy } from "../data.js";
 import { pro, shared, dayKey } from "../store.js";
 import { meter } from "../components.js";
 import { queue } from "../sr.js";
@@ -50,7 +50,7 @@ export function renderAnalytics(view) {
   const ids = new Set(Q.map(q => String(q.id)));
   const attempted = Object.keys(s.answers).filter(id => ids.has(String(id)));
   const correct = attempted.filter(id => s.answers[id].correct).length;
-  const byArea = accuracyBy(q => q.area, 1);
+  const byArea = accuracyBy(q => discOf(q), 1);
   const byTopic = accuracyBy(q => { const t = topicFor(q); return t ? t.label : null; }, 1).sort((a, b) => b.n - a.n);
   const times = p.events.filter(e => e.ms > 0).map(e => e.ms);
   const avgTime = times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length / 1000) : null;

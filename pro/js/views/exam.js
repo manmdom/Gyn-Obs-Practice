@@ -1,5 +1,5 @@
 // views/exam.js — timed exam simulator with detailed results.
-import { Q, esc, topicFor, topics, hasSpecificWrong } from "../data.js";
+import { Q, esc, topicFor, topics, discOf, hasSpecificWrong } from "../data.js";
 import { shared, recordAnswer, pro, savePro, stats } from "../store.js";
 import { figHtml, vidsHtml, bindLightbox, toast, LETTERS, meter } from "../components.js";
 import { checkBadges } from "../gamify.js";
@@ -43,7 +43,7 @@ export function renderExam(view, params) {
     const area = view.querySelector("#x-area").value;
     const kind = view.querySelector("#x-kind").value;
     const s = shared();
-    const matchAK = q => (area === "all" || q.area === area) && (kind === "all" || q.kind === kind);
+    const matchAK = q => (area === "all" || discOf(q) === area) && (kind === "all" || q.kind === kind);
     const count = pred => Q.filter(q => matchAK(q) && pred(q)).length;
     const groups = {};
     topics.forEach(t => (groups[t.group] ||= []).push(t));
@@ -79,7 +79,7 @@ export function renderExam(view, params) {
 function poolFor(f) {
   const s = shared();
   let pool = Q.filter(q => {
-    if (f.area !== "all" && q.area !== f.area) return false;
+    if (f.area !== "all" && discOf(q) !== f.area) return false;
     if (f.kind !== "all" && q.kind !== f.kind) return false;
     if (f.topic === "out") return !topicFor(q);
     if (f.topic.startsWith("t:")) return topicFor(q) === topics.find(t => "t:" + t.id === f.topic);
@@ -132,7 +132,7 @@ function showQuestion(view) {
     </div>
     <div class="qcard">
       <div class="qmeta">
-        <span class="tag ${q.area === "Obstetrics" ? "obs" : "gyn"}">${esc(q.area)}</span>
+        <span class="tag ${discOf(q) === "Obstetrics" ? "obs" : "gyn"}">${esc(discOf(q))}</span>
         <span class="tag">${esc(q.kind)}</span>
         <span class="tag" dir="auto">${esc(q.chapter)}</span>
         ${t ? `<span class="tag topic" dir="auto">${esc(t.label)}</span>` : ""}
@@ -271,7 +271,7 @@ export function showResults(view, rec, newBadges = [], stored = false) {
     card.innerHTML = `
       <div class="qmeta">
         <span class="tag" style="color:var(--${it.choice == null ? "gold" : ok ? "green" : "red"})">${it.choice == null ? "Unanswered" : ok ? "Correct" : "Incorrect"}</span>
-        <span class="tag ${q.area === "Obstetrics" ? "obs" : "gyn"}">${esc(q.area)}</span>
+        <span class="tag ${discOf(q) === "Obstetrics" ? "obs" : "gyn"}">${esc(discOf(q))}</span>
         <span class="tag">${esc(q.kind)}</span>
         <span class="tag" dir="auto">${esc(q.chapter)}</span>
         <span class="tag">#${q.id}</span>

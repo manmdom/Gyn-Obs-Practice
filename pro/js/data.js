@@ -8,6 +8,9 @@ const topicOf = {};
 TOPICS.forEach(t => (t.chapters || []).forEach(pair => { topicOf[pair[0] + "|" + pair[1]] = t; }));
 export const topicFor = q => topicOf[q.area + "|" + q.chapter] || null;
 export const topics = TOPICS;
+// Discipline shown/filtered in Pro: a question in a lecture topic belongs to that topic's lecture discipline;
+// questions outside the curriculum keep their question-bank area. Question data is never changed.
+export const discOf = q => { const t = topicFor(q); return t ? t.group : q.area; };
 
 export const byId = id => Q.find(q => String(q.id) === String(id));
 export const chapters = [...new Set(Q.map(q => q.chapter).filter(Boolean))].sort((a, b) => a.localeCompare(b));

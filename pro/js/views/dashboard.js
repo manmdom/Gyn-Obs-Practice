@@ -3,6 +3,7 @@ import { stats, pro, patchPro } from "../store.js";
 import { Q, esc, weakestTopics, recentTopics, topicFor } from "../data.js";
 import { ring, meter, el } from "../components.js";
 import { xpInfo, dailyChallenge, weeklyGoal } from "../gamify.js";
+import { recommendations } from "./analytics.js";
 
 export function renderDashboard(view) {
   const s = stats();
@@ -60,6 +61,11 @@ export function renderDashboard(view) {
         : `<div class="empty">Answer a few questions and your weak topics will appear here.</div>`}
       </div>
     </div>
+
+    <div class="section-title"><h2>Recommended for you</h2><small>from your own data</small></div>
+    <div class="card"><div class="row-list">
+      ${recommendations().slice(0, 3).map(r => `<a class="row-item" href="${r.href}"><div class="grow"><b dir="auto">${esc(r.text)}</b></div><span class="tag">Go →</span></a>`).join("")}
+    </div></div>
 
     <div class="section-title"><h2>Recently studied</h2></div>
     <div class="card">

@@ -10,11 +10,14 @@ import { renderCards } from "./views/cards.js";
 import { renderBadges } from "./views/badges.js";
 import { renderExam, examCleanup } from "./views/exam.js";
 import { renderCases } from "./views/cases.js";
+import { renderAnalytics } from "./views/analytics.js";
+import { renderAssistant } from "./views/assistant.js";
 
 const TITLES = {
   dashboard: "Dashboard", practice: "Practice", search: "Search",
   bookmarks: "Bookmarks", notes: "Notes", settings: "Settings",
   exam: "Exam simulator", cases: "Clinical cases", cards: "Flashcards", badges: "Achievements",
+  analytics: "Analytics", assistant: "AI assistant",
 };
 
 // theme
@@ -54,6 +57,8 @@ function route() {
     case "badges": renderBadges(view); break;
     case "exam": renderExam(view, params); break;
     case "cases": renderCases(view, params); break;
+    case "analytics": renderAnalytics(view); break;
+    case "assistant": renderAssistant(view); break;
     default: renderDashboard(view);
   }
 }

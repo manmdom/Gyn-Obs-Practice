@@ -1,6 +1,7 @@
 // views/settings.js — theme, daily goal, data export/import.
 import { pro, patchPro, exportAll, importAll, stats } from "../store.js";
 import { toast } from "../components.js";
+import { setAiConfig } from "../ai.js";
 
 export function renderSettings(view) {
   const p = pro();
@@ -33,6 +34,17 @@ export function renderSettings(view) {
         <p style="color:var(--muted);font-size:13.5px">${s.attempted} of ${s.total} answered · ${s.bookmarks} bookmarked · ${Object.keys(p.notes).length} notes.</p>
         <button class="btn btn-ghost btn-sm" id="set-reset">Reset all Pro data (answers stay)</button>
       </div>
+      <div class="card">
+        <h3>AI assistant (optional)</h3>
+        <p style="color:var(--muted);font-size:13px">Off by default. Add your own OpenAI-compatible endpoint and key to enable it; stored only on this device. The platform works fully without it.</p>
+        <div class="field"><label>Endpoint (e.g. https://api.openai.com/v1)</label><input id="ai-endpoint" class="input" value="${p.aiEndpoint || ""}" placeholder="https://api.openai.com/v1"></div>
+        <div class="field" style="margin-top:8px"><label>Model</label><input id="ai-model" class="input" value="${p.aiModel || ""}" placeholder="gpt-4o-mini"></div>
+        <div class="field" style="margin-top:8px"><label>API key</label><input id="ai-key" class="input" type="password" value="${p.aiKey || ""}" placeholder="sk-..."></div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn btn-primary btn-sm" id="ai-save">Save</button>
+          <button class="btn btn-ghost btn-sm" id="ai-clear">Disable</button>
+        </div>
+      </div>
     </div>`;
 
   view.querySelector("#set-theme").addEventListener("change", e => {
@@ -59,5 +71,18 @@ export function renderSettings(view) {
     if (!confirm("Delete Pro data (history, notes, goals)? Your answers and bookmarks are kept.")) return;
     localStorage.removeItem("obgyn_pro_state_v1");
     location.reload();
+  });
+  view.querySelector("#ai-save").addEventListener("click", () => {
+    setAiConfig({
+      endpoint: view.querySelector("#ai-endpoint").value.trim(),
+      model: view.querySelector("#ai-model").value.trim(),
+      key: view.querySelector("#ai-key").value.trim(),
+    });
+    toast("AI settings saved");
+  });
+  view.querySelector("#ai-clear").addEventListener("click", () => {
+    setAiConfig({ endpoint: "", model: "", key: "" });
+    toast("AI assistant disabled");
+    setTimeout(() => location.reload(), 400);
   });
 }

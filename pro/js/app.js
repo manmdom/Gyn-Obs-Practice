@@ -6,11 +6,13 @@ import { renderSearch } from "./views/search.js";
 import { renderBookmarks } from "./views/bookmarks.js";
 import { renderNotes } from "./views/notes.js";
 import { renderSettings } from "./views/settings.js";
+import { renderCards } from "./views/cards.js";
+import { renderBadges } from "./views/badges.js";
 
 const TITLES = {
   dashboard: "Dashboard", practice: "Practice", search: "Search",
   bookmarks: "Bookmarks", notes: "Notes", settings: "Settings",
-  exam: "Exam simulator", cases: "Clinical cases", cards: "Flashcards",
+  exam: "Exam simulator", cases: "Clinical cases", cards: "Flashcards", badges: "Achievements",
 };
 
 // theme
@@ -45,8 +47,10 @@ function route() {
     case "bookmarks": renderBookmarks(view); break;
     case "notes": renderNotes(view); break;
     case "settings": renderSettings(view); break;
-    case "exam": case "cases": case "cards":
-      view.innerHTML = `<div class="empty" style="margin-top:20px">Coming in a later phase of the Pro upgrade — the Practice, Search, Notes and Dashboard sections are ready now.</div>`;
+    case "cards": renderCards(view); break;
+    case "badges": renderBadges(view); break;
+    case "exam": case "cases":
+      view.innerHTML = `<div class="empty" style="margin-top:20px">Coming in a later phase of the Pro upgrade — Practice, Flashcards, Search, Notes and the Dashboard are ready now.</div>`;
       break;
     default: renderDashboard(view);
   }

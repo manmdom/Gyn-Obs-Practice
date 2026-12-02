@@ -2,6 +2,8 @@
 import { shared, recordAnswer, toggleBookmark, isBookmarked, getNote, setNote, pushRecent, patchPro, pro } from "../store.js";
 import { Q, esc, topicFor, topics, hasSpecificWrong } from "../data.js";
 import { figHtml, vidsHtml, bindLightbox, toast, LETTERS, meter } from "../components.js";
+import { checkBadges } from "../gamify.js";
+import { stats } from "../store.js";
 
 let f = { area: "all", kind: "all", topic: "all", status: "all", saved: "0" };
 let list = [], idx = 0, answered = false, shownAt = 0;
@@ -167,8 +169,13 @@ function answer(view, q, choice) {
   if (answered) return;
   answered = true;
   const correct = choice === q.answer;
+  const first = !shared().answers[q.id];
   recordAnswer(q, choice, correct, performance.now() - shownAt);
+  const fresh = checkBadges(stats().streak);
   paintAnswer(view, q, choice, true);
+  const xpGain = first ? (correct ? 10 : 3) : (correct ? 5 : 0);
+  if (fresh.length) setTimeout(() => toast("Badge unlocked: " + fresh.map(b => b.name).join(", ")), 900);
+  if (xpGain) setTimeout(() => toast("+" + xpGain + " XP"), 350);
 }
 
 function paintAnswer(view, q, choice, announce) {

@@ -2,6 +2,7 @@
 import { stats, pro, patchPro } from "../store.js";
 import { Q, esc, weakestTopics, recentTopics, topicFor } from "../data.js";
 import { ring, meter, el } from "../components.js";
+import { xpInfo, dailyChallenge, weeklyGoal } from "../gamify.js";
 
 export function renderDashboard(view) {
   const s = stats();
@@ -10,6 +11,9 @@ export function renderDashboard(view) {
   const recent = recentTopics(4);
   const goalPct = Math.min(1, s.todayCount / p.dailyGoal);
   const accPct = s.accuracy == null ? 0 : s.accuracy;
+  const xp = xpInfo();
+  const ch = dailyChallenge();
+  const week = weeklyGoal();
 
   view.innerHTML = `
     <div class="dash-head">
@@ -23,6 +27,17 @@ export function renderDashboard(view) {
       <div class="card stat"><strong>${s.todayCount} / ${p.dailyGoal}</strong><span>Today's goal</span>
         <div class="goal-line">${meter(goalPct)}</div>
         <small>${s.todayCount >= p.dailyGoal ? "Goal reached, well done" : "questions answered today"}</small></div>
+    </div>
+
+    <div class="grid cards-4" style="margin-top:14px">
+      <div class="card stat"><strong class="accent">${xp.total} XP</strong><span>Level ${xp.level}</span>
+        <div class="goal-line">${meter(xp.intoLevel / xp.levelNeed)}</div>
+        <small>${xp.intoLevel}/${xp.levelNeed} XP to level ${xp.level + 1}</small></div>
+      <div class="card stat"><strong>${Math.min(ch.prog, ch.n)} / ${ch.n}</strong><span>Daily challenge</span><small>${esc(ch.text)}${ch.done ? " · done ✓" : ""}</small></div>
+      <div class="card stat"><strong>${week.count} / ${week.goal}</strong><span>Weekly goal</span>
+        <div class="goal-line">${meter(week.pct)}</div>
+        <small>questions this week</small></div>
+      <div class="card stat"><strong>${p.badges.length}</strong><span>Badges</span><small><a href="#/badges">Open achievements →</a></small></div>
     </div>
 
     <div class="section-title"><h2>Continue learning</h2></div>

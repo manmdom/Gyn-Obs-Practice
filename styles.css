@@ -30,3 +30,8 @@
 .explain-block .derived{color:#0b7c7a}
 
 .tag.topic{background:#14384a;color:#8fd8ff}.tag.topic-out{background:#3a3145;color:#cbb7e8}
+
+/* Netlify badge clearance: the injected badge iframe sits fixed at the
+   bottom-right (about 200x70px). Keep the page end above it so no button,
+   option or link can hide underneath. The badge itself stays visible. */
+body{padding-bottom:92px}

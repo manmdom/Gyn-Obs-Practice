@@ -24,9 +24,7 @@ export function renderExam(view, params) {
           <option value="all">All</option><option>Obstetrics</option><option>Gynecology</option></select></div>
         <div class="field"><label>Type</label><select id="x-kind" class="input">
           <option value="all">MCQ + EMQ</option><option>MCQ</option><option>EMQ</option></select></div>
-        <div class="field"><label>Topic</label><select id="x-topic" class="input"><option value="all">All topics</option>
-          ${topics.map(t => `<option value="t:${t.id}">${esc(t.group)} ${t.id}. ${esc(t.label)}</option>`).join("")}
-          <option value="out">Outside curriculum</option><option value="weak">My weak topics</option></select></div>
+        <div class="field"><label>Topic</label><select id="x-topic" class="input"></select></div>
         <div class="field"><label>Questions</label><select id="x-n" class="input">
           <option>10</option><option selected>20</option><option>30</option><option>50</option><option>100</option></select></div>
         <div class="field"><label>Minutes per question</label><select id="x-mpq" class="input">
@@ -36,6 +34,37 @@ export function renderExam(view, params) {
       <button class="btn btn-primary" id="x-start">Start exam</button>
     </div>
     ${examHistoryHtml()}`;
+
+  // Topic options mirror the Discipline and Type picks: only topics with at
+  // least one question in the current pool are offered, with real counts.
+  const topicSel = view.querySelector("#x-topic");
+  const rebuildTopics = () => {
+    const prev = topicSel.value || "all";
+    const area = view.querySelector("#x-area").value;
+    const kind = view.querySelector("#x-kind").value;
+    const s = shared();
+    const matchAK = q => (area === "all" || q.area === area) && (kind === "all" || q.kind === kind);
+    const count = pred => Q.filter(q => matchAK(q) && pred(q)).length;
+    const groups = {};
+    topics.forEach(t => (groups[t.group] ||= []).push(t));
+    let html = `<option value="all">All topics (${count(() => true)})</option>`;
+    for (const [g, arr] of Object.entries(groups)) {
+      const opts = arr.map(t => {
+        const n = count(q => topicFor(q) === t);
+        return n ? `<option value="t:${t.id}">${t.id}. ${esc(t.label)} (${n})</option>` : "";
+      }).join("");
+      if (opts) html += `<optgroup label="${esc(g)} curriculum">${opts}</optgroup>`;
+    }
+    const nOut = count(q => !topicFor(q));
+    if (nOut) html += `<option value="out">Outside curriculum (${nOut})</option>`;
+    const nWeak = Q.filter(q => matchAK(q) && s.answers[q.id] && !s.answers[q.id].correct).length;
+    if (nWeak) html += `<option value="weak">My weak topics (${nWeak})</option>`;
+    topicSel.innerHTML = html;
+    topicSel.value = [...topicSel.options].some(o => o.value === prev) ? prev : "all";
+  };
+  rebuildTopics();
+  view.querySelector("#x-area").addEventListener("change", rebuildTopics);
+  view.querySelector("#x-kind").addEventListener("change", rebuildTopics);
 
   view.querySelector("#x-start").addEventListener("click", () => {
     const area = view.querySelector("#x-area").value;

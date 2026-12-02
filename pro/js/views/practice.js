@@ -14,7 +14,7 @@ export function renderPractice(view, params) {
   if (lp && lp.filters && !params.toString()) f = lp.filters;
   if (params.get("area")) f.area = params.get("area");
   if (params.get("kind")) f.kind = params.get("kind");
-  if (params.get("topic")) f.topic = params.get("topic");
+  if (params.get("topic")) { const tp = params.get("topic"); f.topic = /^\d+$/.test(tp) ? "t:" + tp : tp; }
   if (params.get("chapter")) { f.topic = "c:" + params.get("chapter"); f.area = params.get("area") || f.area; }
   if (params.get("status")) f.status = params.get("status");
   if (params.get("id")) { const i = list.findIndex(q => String(q.id) === params.get("id")); if (i >= 0) idx = i; }
@@ -46,8 +46,8 @@ export function renderPractice(view, params) {
   topicSel.innerHTML = topicOptions();
   syncFilterInputs(view);
 
-  view.querySelector("#f-area").addEventListener("change", e => { f.area = e.target.value; refresh(view); });
-  view.querySelector("#f-kind").addEventListener("change", e => { f.kind = e.target.value; refresh(view); });
+  view.querySelector("#f-area").addEventListener("change", e => { f.area = e.target.value; rebuildTopics(view); refresh(view); });
+  view.querySelector("#f-kind").addEventListener("change", e => { f.kind = e.target.value; rebuildTopics(view); refresh(view); });
   view.querySelector("#f-topic").addEventListener("change", e => { f.topic = e.target.value; refresh(view); });
   view.querySelector("#f-status").addEventListener("change", e => { f.status = e.target.value; refresh(view); });
   view.querySelector("#f-saved").addEventListener("click", e => {
@@ -69,25 +69,40 @@ export function renderPractice(view, params) {
   refresh(view, true);
 }
 
+// Topic options mirror the current Discipline and Type filters: only topics
+// with at least one matching question are offered, and counts are what the
+// list will actually show.
 function topicOptions() {
-  const groups = { Obstetrics: [], Gynaecology: [] };
+  const groups = {};
   topics.forEach(t => (groups[t.group] ||= []).push(t));
-  const s = shared();
-  const count = pred => Q.filter(pred).length;
-  let html = `<option value="all">All topics</option>`;
+  const matchAK = q => (f.area === "all" || q.area === f.area) && (f.kind === "all" || q.kind === f.kind);
+  const count = pred => Q.filter(q => matchAK(q) && pred(q)).length;
+  let html = `<option value="all">All topics (${count(() => true)})</option>`;
   for (const [g, arr] of Object.entries(groups)) {
-    html += `<optgroup label="${esc(g)} curriculum">` + arr.map(t =>
-      `<option value="t:${t.id}">${t.id}. ${esc(t.label)} (${count(q => topicFor(q) === t)})</option>`).join("") + `</optgroup>`;
+    const opts = arr.map(t => {
+      const n = count(q => topicFor(q) === t);
+      return n ? `<option value="t:${t.id}">${t.id}. ${esc(t.label)} (${n})</option>` : "";
+    }).join("");
+    if (opts) html += `<optgroup label="${esc(g)} curriculum">${opts}</optgroup>`;
   }
-  const outside = Q.filter(q => !topicFor(q));
-  if (outside.length) html += `<option value="out">Outside curriculum (${outside.length})</option>`;
+  const nOut = count(q => !topicFor(q));
+  if (nOut) html += `<option value="out">Outside curriculum (${nOut})</option>`;
   return html;
+}
+
+function rebuildTopics(view) {
+  const sel = view.querySelector("#f-topic");
+  sel.innerHTML = topicOptions();
+  if (![...sel.options].some(o => o.value === f.topic)) f.topic = "all";
+  sel.value = f.topic;
 }
 
 function syncFilterInputs(view) {
   view.querySelector("#f-area").value = f.area;
   view.querySelector("#f-kind").value = f.kind;
-  view.querySelector("#f-topic").value = [...view.querySelector("#f-topic").options].some(o => o.value === f.topic) ? f.topic : "all";
+  const sel = view.querySelector("#f-topic");
+  sel.value = [...sel.options].some(o => o.value === f.topic) ? f.topic : "all";
+  f.topic = sel.value;
   view.querySelector("#f-status").value = f.status;
 }
 

@@ -73,7 +73,7 @@
     questions.forEach(q => { const a = state.answers[q.id]; if (!a) return; const k = q.area+"|"+q.kind+"|"+q.chapter; (by[k] ||= {q,done:0,right:0}); by[k].done++; if (a.correct) by[k].right++; });
     const weak = Object.values(by).filter(w => w.done >= 2 && w.right/w.done < 0.7).sort((a,b) => a.right/a.done - b.right/b.done || b.done - a.done).slice(0,3);
     box.innerHTML = weak.length ? '<h3 class="weak-title">Weak topics</h3><p class="weak-sub">Chapters scoring below 70%. Tap to practise again.</p>'+weak.map((w,i) => '<button class="weak-btn" data-weak="'+i+'"><b dir="auto">'+esc(w.q.chapter)+'</b><span>'+w.right+'/'+w.done+' correct · '+w.q.kind+'</span></button>').join("") : "";
-    box.querySelectorAll("[data-weak]").forEach(b => b.addEventListener("click", () => { const w = weak[Number(b.dataset.weak)]; view = "study"; document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("active", x.dataset.view === "study")); $("page-title").textContent = "Question bank"; $("search").value = ""; $("status").value = "all"; $("area").value = w.q.area; $("kind").value = w.q.kind; $("chapter").value = w.q.chapter; renderList(true); window.scrollTo({top:0,behavior:"smooth"}); }));
+    box.querySelectorAll("[data-weak]").forEach(b => b.addEventListener("click", () => { const w = weak[Number(b.dataset.weak)]; view = "study"; document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("active", x.dataset.view === "study")); $("page-title").textContent = "Question bank"; $("search").value = ""; $("status").value = "all"; $("area").value = w.q.area; $("kind").value = w.q.kind; rebuildChapters(); $("chapter").value = w.q.chapter; renderList(true); window.scrollTo({top:0,behavior:"smooth"}); }));
   }
   const answerState = q => state.answers[q.id];
   function updateStats(){
@@ -85,11 +85,16 @@
     $("stat-bookmarks").textContent = state.bookmarks.length;
     renderWeak();
   }
+  function rebuildChapters(){
+    const area=$("area").value, kind=$("kind").value, prev=$("chapter").value;
+    const chapters=[...new Set(questions.filter(q=>(area==="all"||q.area===area)&&(kind==="all"||q.kind===kind)).map(q=>q.chapter).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+    $("chapter").innerHTML='<option value="all">All chapters</option>'+chapters.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("");
+    $("chapter").value=chapters.includes(prev)?prev:"all";
+  }
   function initFilters(){
-    const chapters = [...new Set(questions.map(q=>q.chapter).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-    $("chapter").innerHTML = '<option value="all">All chapters</option>'+chapters.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("");
-    ["search","area","kind","chapter","status"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",()=>{renderList(true);}));
-    $("clear-filters").addEventListener("click",()=>{["search","area","kind","chapter","status"].forEach(id=>$(id).value=""+(id==="search"?"": "all"));renderList(true);});
+    rebuildChapters();
+    ["search","area","kind","chapter","status"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",()=>{if(id==="area"||id==="kind")rebuildChapters();renderList(true);}));
+    $("clear-filters").addEventListener("click",()=>{["search","area","kind","chapter","status"].forEach(id=>$(id).value=""+(id==="search"?"": "all"));rebuildChapters();renderList(true);});
   }
   function filtered(){
     const term=$("search").value.trim().toLowerCase(), area=$("area").value, kind=$("kind").value, chapter=$("chapter").value, status=$("status").value;

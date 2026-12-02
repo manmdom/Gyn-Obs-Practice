@@ -8,6 +8,7 @@ import { renderNotes } from "./views/notes.js";
 import { renderSettings } from "./views/settings.js";
 import { renderCards } from "./views/cards.js";
 import { renderBadges } from "./views/badges.js";
+import { renderExam, examCleanup } from "./views/exam.js";
 
 const TITLES = {
   dashboard: "Dashboard", practice: "Practice", search: "Search",
@@ -35,6 +36,7 @@ function route() {
   const [name, query] = hash.split("?");
   const params = new URLSearchParams(query || "");
   const view = document.getElementById("view");
+  examCleanup();
   currentRoute = TITLES[name] ? name : "dashboard";
   document.getElementById("view-title").textContent = TITLES[currentRoute];
   document.querySelectorAll("[data-route]").forEach(a => a.classList.toggle("active", a.dataset.route === currentRoute));
@@ -49,7 +51,8 @@ function route() {
     case "settings": renderSettings(view); break;
     case "cards": renderCards(view); break;
     case "badges": renderBadges(view); break;
-    case "exam": case "cases":
+    case "exam": renderExam(view, params); break;
+    case "cases":
       view.innerHTML = `<div class="empty" style="margin-top:20px">Coming in a later phase of the Pro upgrade — Practice, Flashcards, Search, Notes and the Dashboard are ready now.</div>`;
       break;
     default: renderDashboard(view);

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="OB/GYN Practice Pro — interactive medical learning platform">
+  <title>OB/GYN Practice Pro</title>
+  <link rel="stylesheet" href="css/pro.css">
+  <script src="../data.js"></script>
+  <script src="../media.js"></script>
+  <script src="../curriculum/topics.js"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <div id="app" class="app">
+    <aside class="side" id="side">
+      <a class="brand" href="#/dashboard">
+        <span class="brand-mark">O+</span>
+        <span class="brand-text"><b>OB/GYN</b><small>PRACTICE PRO</small></span>
+      </a>
+      <nav class="nav" id="nav">
+        <a href="#/dashboard" data-route="dashboard"><span class="ic">▤</span>Dashboard</a>
+        <a href="#/practice" data-route="practice"><span class="ic">▦</span>Practice</a>
+        <a href="#/search" data-route="search"><span class="ic">⌕</span>Search</a>
+        <a href="#/bookmarks" data-route="bookmarks"><span class="ic">☆</span>Bookmarks</a>
+        <a href="#/notes" data-route="notes"><span class="ic">✎</span>Notes</a>
+        <a href="#/exam" data-route="exam" class="soon"><span class="ic">⏱</span>Exam <em>soon</em></a>
+        <a href="#/cases" data-route="cases" class="soon"><span class="ic">⚕</span>Cases <em>soon</em></a>
+        <a href="#/cards" data-route="cards" class="soon"><span class="ic">▣</span>Flashcards <em>soon</em></a>
+        <a href="#/settings" data-route="settings"><span class="ic">⚙</span>Settings</a>
+      </nav>
+      <div class="side-foot">
+        <a href="../" class="quiet-link">Standard version</a>
+        <a href="../curriculum/" class="quiet-link">Curriculum version</a>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+    <main class="main">
+      <header class="top">
+        <button id="menu-btn" class="icon-btn" aria-label="Menu">☰</button>
+        <div class="top-title"><span class="eyebrow">OBSTETRICS &amp; GYNAECOLOGY</span><h1 id="view-title">Dashboard</h1></div>
+        <div class="top-actions">
+          <span class="pill pro-pill">PRO</span>
+          <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark mode">◐</button>
+        </div>
+      </header>
+      <div id="view" class="view"></div>
+      <footer class="foot">OB/GYN Practice Pro · For education only · Progress is saved on this device and shared with the standard versions.</footer>
+    </main>
+    <nav class="tabbar" id="tabbar">
+      <a href="#/dashboard" data-route="dashboard"><span>▤</span>Home</a>
+      <a href="#/practice" data-route="practice"><span>▦</span>Practice</a>
+      <a href="#/search" data-route="search"><span>⌕</span>Search</a>
+      <a href="#/bookmarks" data-route="bookmarks"><span>☆</span>Saved</a>
+      <a href="#/settings" data-route="settings"><span>⚙</span>More</a>
+    </nav>
+  </div>
+</body>
+</html>

@@ -27,7 +27,7 @@ export function renderPractice(view, params) {
     <div class="card" style="margin-bottom:14px">
       <div class="filters">
         <div class="field"><label for="f-area">Discipline</label><select id="f-area" class="input">
-          <option value="all">All</option><option>Obstetrics</option><option>Gynecology</option></select></div>
+          <option value="all">All</option><option>Obstetrics</option><option>Gynecology</option><option value="out">Outside curriculum</option></select></div>
         <div class="field"><label for="f-kind">Type</label><select id="f-kind" class="input">
           <option value="all">MCQ + EMQ</option><option>MCQ</option><option>EMQ</option></select></div>
         <div class="field"><label for="f-topic">Topic (curriculum order)</label><select id="f-topic" class="input"></select></div>
@@ -52,7 +52,21 @@ export function renderPractice(view, params) {
 
   view.querySelector("#f-area").addEventListener("change", e => { f.area = e.target.value; rebuildTopics(view); refresh(view); });
   view.querySelector("#f-kind").addEventListener("change", e => { f.kind = e.target.value; rebuildTopics(view); refresh(view); });
-  view.querySelector("#f-topic").addEventListener("change", e => { f.topic = e.target.value; refresh(view); });
+  view.querySelector("#f-topic").addEventListener("change", e => {
+    const v = e.target.value;
+    if (v.startsWith("q:")) { // a named question under Outside curriculum: jump to it, keep the full list
+      const id = v.slice(2);
+      f.topic = "all";
+      buildList();
+      const i = list.findIndex(q => String(q.id) === id);
+      if (i >= 0) idx = i;
+      patchPro({ lastPractice: { filters: f, id: list[idx] ? list[idx].id : null } });
+      syncFilterInputs(view);
+      show(view);
+      return;
+    }
+    f.topic = v; refresh(view);
+  });
   view.querySelector("#f-status").addEventListener("change", e => { f.status = e.target.value; refresh(view); });
   view.querySelector("#f-saved").addEventListener("click", e => {
     f.saved = f.saved === "1" ? "0" : "1";
@@ -79,6 +93,23 @@ export function renderPractice(view, params) {
 function topicOptions() {
   const groups = {};
   topics.forEach(t => (groups[t.group] ||= []).push(t));
+  // Outside curriculum: list each question by name, grouped under its bank area and chapter.
+  if (f.area === "out") {
+    const out = Q.filter(q => !topicFor(q) && (f.kind === "all" || q.kind === f.kind));
+    let html = `<option value="all">All questions (${out.length})</option>`;
+    const areas = [...new Set(out.map(q => q.area))].sort((a, b) => (a === "Obstetrics" ? -1 : b === "Obstetrics" ? 1 : a.localeCompare(b)));
+    for (const ar of areas) {
+      const chs = [...new Set(out.filter(q => q.area === ar).map(q => q.chapter))].sort((a, b) => a.localeCompare(b));
+      for (const ch of chs) {
+        const qs = out.filter(q => q.area === ar && q.chapter === ch).sort((a, b) => a.id - b.id);
+        html += `<optgroup label="${esc(ar)} · ${esc(ch)} (${qs.length})">` + qs.map(q => {
+          const stem = q.stem.length > 70 ? q.stem.slice(0, 70).trimEnd() + "…" : q.stem;
+          return `<option value="q:${q.id}">#${q.id} ${esc(stem)}</option>`;
+        }).join("") + `</optgroup>`;
+      }
+    }
+    return html;
+  }
   const matchAK = q => (f.area === "all" || discOf(q) === f.area) && (f.kind === "all" || q.kind === f.kind);
   const count = pred => Q.filter(q => matchAK(q) && pred(q)).length;
   let html = `<option value="all">All topics (${count(() => true)})</option>`;
@@ -115,7 +146,8 @@ function current(q) { return shared().answers[q.id]; }
 function buildList() {
   const s = shared();
   list = Q.filter(q => {
-    if (f.area !== "all" && discOf(q) !== f.area) return false;
+    if (f.area === "out") { if (topicFor(q)) return false; }
+    else if (f.area !== "all" && discOf(q) !== f.area) return false;
     if (f.kind !== "all" && q.kind !== f.kind) return false;
     if (f.topic === "out") { if (topicFor(q)) return false; }
     else if (f.topic.startsWith("t:")) { const t = topics.find(t2 => "t:" + t2.id === f.topic); if (topicFor(q) !== t) return false; }

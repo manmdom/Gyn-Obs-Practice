@@ -9,6 +9,7 @@ import { renderSettings } from "./views/settings.js";
 import { renderCards } from "./views/cards.js";
 import { renderBadges } from "./views/badges.js";
 import { renderExam, examCleanup } from "./views/exam.js";
+import { renderCases } from "./views/cases.js";
 
 const TITLES = {
   dashboard: "Dashboard", practice: "Practice", search: "Search",
@@ -52,9 +53,7 @@ function route() {
     case "cards": renderCards(view); break;
     case "badges": renderBadges(view); break;
     case "exam": renderExam(view, params); break;
-    case "cases":
-      view.innerHTML = `<div class="empty" style="margin-top:20px">Coming in a later phase of the Pro upgrade — Practice, Flashcards, Search, Notes and the Dashboard are ready now.</div>`;
-      break;
+    case "cases": renderCases(view, params); break;
     default: renderDashboard(view);
   }
 }

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071426">
+  <meta name="description" content="OB/GYN Master — question bank in curriculum (lecture sheet) order">
+  <title>OB/GYN Master · Curriculum order</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="data.js"></script>
+  <script defer src="curriculum/topics.js"></script>
+  <script defer src="media.js"></script>
+  <script defer src="curriculum/app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/curriculum/"><span class="brand-mark">O</span><span><b>OB/GYN</b><small>MASTER</small></span></a>
+      <p class="nav-label">STUDY SPACE</p>
+      <button class="nav-item active" data-view="study">▦ <span>Question bank</span></button>
+      <button class="nav-item" data-view="bookmarks">☆ <span>Bookmarks</span></button>
+      <button class="nav-item" data-view="review">↻ <span>Review answers</span></button>
+      <div class="sidebar-note"><b>Curriculum order.</b><p>Topics follow your lecture sheets. Progress and bookmarks are shared with the standard version.</p></div>
+      <a class="back-link" href="/">← Standard version</a>
+      <a class="back-link" href="/classic/">← Classic version</a>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><span class="eyebrow">OBSTETRICS &amp; GYNAECOLOGY</span><h1 id="page-title">Question bank</h1></div><span class="local-pill">CURRICULUM</span></header>
+      <section class="stats-grid" aria-label="Study statistics">
+        <article class="stat-card"><span>Total questions</span><strong id="stat-total">—</strong><small>MCQ + EMQ</small></article>
+        <article class="stat-card"><span>Attempted</span><strong id="stat-attempted">0</strong><small>On this device</small></article>
+        <article class="stat-card"><span>Accuracy</span><strong id="stat-accuracy">—</strong><small>Answered questions</small></article>
+        <article class="stat-card"><span>Bookmarked</span><strong id="stat-bookmarks">0</strong><small>Saved for revision</small></article>
+      </section>
+      <section class="workspace">
+        <div class="filters panel">
+          <label class="search-label" for="search">Search questions</label>
+          <input id="search" type="search" placeholder="Search a topic, question or keyword…">
+          <div class="filter-row"><label for="area">Discipline</label><select id="area"><option value="all">All disciplines</option><option>Obstetrics</option><option>Gynecology</option></select></div>
+          <div class="filter-row"><label for="kind">Question type</label><select id="kind"><option value="all">MCQ + EMQ</option><option>MCQ</option><option>EMQ</option></select></div>
+          <div class="filter-row"><label for="chapter">Topic (curriculum order)</label><select id="chapter"><option value="all">All topics</option></select></div>
+          <div class="filter-row"><label for="status">Progress</label><select id="status"><option value="all">All questions</option><option value="unanswered">Unanswered</option><option value="correct">Correct</option><option value="incorrect">Incorrect</option></select></div>
+          <button id="clear-filters" class="quiet-button">Clear filters</button>
+          <div class="result-count" id="result-count"></div>
+          <div id="weak"></div>
+        </div>
+        <div class="question-column">
+          <div class="question-toolbar"><span id="position">Question 1</span><div><button id="bookmark" class="icon-button" aria-label="Bookmark question">☆</button><button id="random" class="quiet-button">Random question</button></div></div>
+          <article id="question-card" class="question-card panel" aria-live="polite">
+            <div class="loading">Loading question bank…</div>
+          </article>
+          <div class="question-nav"><button id="previous" class="secondary-button">← Previous</button><button id="next" class="primary-button">Next question →</button></div>
+        </div>
+      </section>
+      <footer>OB/GYN Master · For education only. Each explanation cites its source. Progress is saved on this device only.</footer>
+    </main>
+  </div>
+</body>
+</html>

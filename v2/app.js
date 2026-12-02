@@ -1,5 +1,6 @@
 (() => {
   "use strict";
+  const REVIEW = /[?&#]review(=1|=true|&|$)/.test(location.search + location.hash);
   const questions = Array.isArray(window.QUESTIONS) ? window.QUESTIONS : [];
   const $ = id => document.getElementById(id);
   const KEY = "obgyn_master_v2_state";
@@ -60,11 +61,11 @@
       const cls=saved?(correct?"correct":chosen?"incorrect":""):"";
       return '<button class="option '+cls+'" data-option="'+i+'" '+(saved?"disabled":"")+'><span class="option-letter">'+(saved&&correct?"✓":saved&&chosen?"×":letters[i]||i+1)+'</span><span>'+esc(option)+'</span></button>';
     }).join("");
-    const reviewFlag=q.flag?'<div class="review-warning"><b>Editorial review note:</b> '+esc(q.flag)+'</div>':"";
+    const reviewFlag=(REVIEW&&q.flag)?'<div class="review-warning"><b>Editorial review note:</b> '+esc(q.flag)+'</div>':"";
     let feedback="";
-    if(saved) feedback='<div class="feedback '+(saved.correct?"good":"bad")+'>'+(saved.correct?"Correct — well done.":"Not quite. The correct answer is "+letters[q.answer]+".")+'</div>';
+    if(saved) feedback='<div class="feedback '+(saved.correct?"good":"bad")+'">'+(saved.correct?"Correct — well done.":"Not quite. The correct answer is "+letters[q.answer]+".")+'</div>';
     const explain=saved?'<div class="explanation"><section class="explain-block"><h3>WHY THIS IS THE ANSWER</h3><p>'+esc(q.why||"No explanation has been added yet.")+'</p>'+(q.hy?'<p><b>High-yield:</b> '+esc(q.hy)+'</p>':"")+(q.pearl?'<p><b>Clinical pearl:</b> '+esc(q.pearl)+'</p>':"")+'</section><section class="explain-block"><h3>WHY THE OTHER OPTIONS ARE WRONG</h3>'+(q.options||[]).map((o,i)=>i===q.answer?"":'<p><b>'+letters[i]+'. '+esc(o)+'</b><br>'+esc((q.wrong||[])[i]||"No option-specific explanation supplied in the source.")+'</p>').join("")+(q.refs?'<p class="reference"><b>References supplied with this question:</b> '+esc(q.refs)+'</p>':"")+'</section></div>':"";
-    card.innerHTML='<div class="question-meta"><span class="tag">'+esc(q.area)+'</span><span class="tag">'+esc(q.kind)+'</span><span class="tag gold">'+esc(q.chapter)+'</span>'+(q.flag?'<span class="tag warn">REVIEW NOTE</span>':"")+'</div><h2>'+esc(q.stem)+'</h2><div class="options">'+options+'</div>'+feedback+explain+reviewFlag;
+    card.innerHTML='<div class="question-meta"><span class="tag">'+esc(q.area)+'</span><span class="tag">'+esc(q.kind)+'</span><span class="tag gold">'+esc(q.chapter)+'</span>'+(REVIEW&&q.flag?'<span class="tag warn">REVIEW NOTE</span>':"")+'</div><h2>'+esc(q.stem)+'</h2><div class="options">'+options+'</div>'+feedback+explain+reviewFlag;
     card.querySelectorAll("[data-option]").forEach(btn=>btn.addEventListener("click",()=>choose(q,Number(btn.dataset.option))));
   }
   function choose(q,choice){

@@ -260,6 +260,11 @@
     if(answerState(q))return;
     state.answers[q.id]={choice,correct:choice===q.answer,at:new Date().toISOString()};
     persist();renderQuestion();
+    // on a phone the fixed action bar sits over the card: bring the verdict into view
+    if(window.matchMedia("(max-width:900px)").matches){
+      const fb=document.querySelector(".feedback");
+      if(fb&&fb.getBoundingClientRect().top>window.innerHeight*0.55)fb.scrollIntoView({block:"center",behavior:"smooth"});
+    }
   }
   function move(delta){
     const i=visible.findIndex(q=>q.id===currentId),next=visible[i+delta];

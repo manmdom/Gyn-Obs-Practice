@@ -7,6 +7,7 @@
   const safeRead = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {answers:{},bookmarks:[]}; } catch { return {answers:{},bookmarks:[]}; } };
   const state = safeRead();
   state.answers ||= {}; state.bookmarks ||= [];
+  const saveState = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
   let view = "study", currentId = null, visible = [];
   const byId = id => questions.find(q => String(q.id) === String(id));
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} updateStats(); };
@@ -115,7 +116,8 @@
   function renderList(reset){
     visible=filtered();
     $("result-count").textContent=visible.length+" questions found";
-    if(reset||!visible.some(q=>String(q.id)===String(currentId)))currentId=visible[0]?.id??null;
+    const inView = id => visible.some(q=>String(q.id)===String(id));
+    if(!inView(currentId)){const last=byId(state.lastId);currentId=(last&&inView(last.id))?last.id:(visible[0]?.id??null);}
     renderQuestion();
   }
   function renderQuestion(){
@@ -141,6 +143,118 @@
     card.innerHTML='<div class="question-meta"><span class="tag">'+esc(q.area)+'</span><span class="tag">'+esc(q.kind)+'</span><span class="tag gold">'+esc(q.chapter)+'</span>'+(REVIEW&&q.flag?'<span class="tag warn">REVIEW NOTE</span>':"")+'</div>'+emq+'<h2 dir="auto">'+esc(q.stem)+'</h2><div class="options">'+options+'</div>'+feedback+explain+reviewFlag;
     card.querySelectorAll("[data-zoom]").forEach(b=>b.addEventListener("click",()=>openLightbox(f)));
     card.querySelectorAll("[data-option]").forEach(btn=>btn.addEventListener("click",()=>choose(q,Number(btn.dataset.option))));
+    state.lastId=q.id; saveState(); renderChrome(q);
+  }
+  /* ---- UX pass (10 Dec 2026): rail, chips, keyboard, mobile bar, resume ---- */
+  let resumePending = true;
+  const statusOf = q => { const a = answerState(q); return a ? (a.correct ? "right" : "wrong") : "new"; };
+  function setStatusFilter(value){ $("status").value = value; renderList(true); }
+  function activeFilters(){
+    const out = [];
+    const term = $("search").value.trim();
+    if (term) out.push({ key:"search", label:"\u201c" + term + "\u201d" });
+    if ($("area").value !== "all") out.push({ key:"area", label:$("area").value });
+    if ($("kind").value !== "all") out.push({ key:"kind", label:$("kind").value });
+    if ($("chapter").value !== "all") out.push({ key:"chapter", label:$("chapter").value });
+    if ($("status").value !== "all") out.push({ key:"status", label:$("status").selectedOptions[0].textContent });
+    if (view !== "study") out.push({ key:"view", label: view === "bookmarks" ? "Bookmarks" : "Review answers" });
+    return out;
+  }
+  function renderChips(){
+    const box = $("filter-chips"); if (!box) return;
+    const list = activeFilters();
+    box.innerHTML = list.map(f => '<span class="chip">' + esc(f.label) + '<button type="button" data-clear="' + f.key + '" aria-label="Remove filter ' + esc(f.label) + '">\u00d7</button></span>').join("");
+    box.querySelectorAll("[data-clear]").forEach(b => b.addEventListener("click", () => {
+      const k = b.dataset.clear;
+      if (k === "search") $("search").value = "";
+      else if (k === "view") {
+        view = "study";
+        document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("active", x.dataset.view === "study"));
+        $("page-title").textContent = "Question bank";
+      } else $(k).value = "all";
+      if (k === "area" || k === "kind") rebuildChapters();
+      renderList(true);
+    }));
+    const badge = $("filter-count");
+    if (badge) { badge.textContent = list.length; badge.hidden = !list.length; }
+    document.querySelectorAll(".chip-btn").forEach(b => b.setAttribute("aria-pressed", String($("status").value === b.dataset.status)));
+  }
+  function renderChrome(q){
+    const attempted = Object.keys(state.answers).filter(id => byId(id)).length;
+    const pct = questions.length ? Math.round(attempted / questions.length * 100) : 0;
+    const prog = $("study-progress");
+    if (prog) { prog.querySelector(".bar span").style.width = pct + "%"; prog.querySelector(".pct").textContent = pct + "% answered"; }
+    const rail = $("rail");
+    if (rail) {
+      rail.innerHTML = visible.map((item, i) => {
+        const st = statusOf(item), cur = q && String(item.id) === String(q.id);
+        const stateText = st === "right" ? ", correct" : st === "wrong" ? ", incorrect" : ", not answered";
+        return '<button type="button" class="rail-dot ' + st + (cur ? " current" : "") + '" data-jump="' + esc(item.id) + '" aria-label="Question ' + (i + 1) + stateText + '" title="' + esc(item.chapter || "") + '">' + (i + 1) + '</button>';
+      }).join("");
+      const cur = rail.querySelector(".current");
+      if (cur) rail.scrollTo({ left: cur.offsetLeft - rail.clientWidth / 2 + cur.offsetWidth / 2, behavior: "auto" });
+    }
+    const idx = q ? visible.findIndex(x => String(x.id) === String(q.id)) : -1;
+    const mob = $("mobile-actions");
+    if (mob) {
+      const pos = mob.querySelector(".mob-pos"); if (pos) pos.textContent = q ? (idx + 1) + " / " + visible.length : "\u2014";
+      const fill = mob.querySelector(".mob-progress span"); if (fill) fill.style.width = (visible.length && idx >= 0 ? Math.round((idx + 1) / visible.length * 100) : 0) + "%";
+      const mp = $("m-prev"), mn = $("m-next"), mb = $("m-bookmark");
+      if (mp) mp.disabled = !q || idx <= 0;
+      if (mn) mn.disabled = !q || idx === visible.length - 1;
+      if (mb) { mb.disabled = !q; mb.textContent = (q && state.bookmarks.includes(q.id)) ? "\u2605" : "\u2606"; }
+    }
+    renderChips();
+    if (resumePending) { resumePending = false; showResume(); }
+  }
+  function jumpTo(id){ const q = byId(id); if (!q) return; currentId = q.id; renderQuestion(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  function showResume(){
+    const box = $("resume"); if (!box) return;
+    const last = byId(state.lastId);
+    const attempted = Object.keys(state.answers).length;
+    const idx = last ? visible.findIndex(q => String(q.id) === String(last.id)) : -1;
+    if (!last || !attempted || idx < 0) { box.hidden = true; return; }
+    box.innerHTML = '<span>Resumed where you left off \u00b7 <b>Question ' + (idx + 1) + ' of ' + visible.length + '</b></span><button type="button" id="start-over">Start from question 1</button>';
+    box.hidden = false;
+    const btn = box.querySelector("#start-over");
+    if (btn) btn.addEventListener("click", () => { const first = visible[0]; if (first) { currentId = first.id; state.lastId = first.id; saveState(); renderQuestion(); } box.hidden = true; });
+  }
+  function toggleShortcuts(force){
+    const box = $("shortcuts"); if (!box) return;
+    const show = force === undefined ? box.hidden : force;
+    box.hidden = !show;
+    if (show) { const b = box.querySelector("button"); if (b) b.focus(); }
+  }
+  function initChrome(){
+    const rail = $("rail");
+    if (rail) rail.addEventListener("click", e => { const b = e.target.closest("[data-jump]"); if (b) jumpTo(b.dataset.jump); });
+    document.querySelectorAll(".chip-btn").forEach(b => b.addEventListener("click", () => setStatusFilter($("status").value === b.dataset.status ? "all" : b.dataset.status)));
+    const ft = $("filters-toggle");
+    if (ft) ft.addEventListener("click", () => { const open = ft.closest(".filters").classList.toggle("open"); ft.setAttribute("aria-expanded", String(open)); });
+    const mp = $("m-prev"), mn = $("m-next"), mb = $("m-bookmark");
+    if (mp) mp.addEventListener("click", () => move(-1));
+    if (mn) mn.addEventListener("click", () => move(1));
+    if (mb) mb.addEventListener("click", () => $("bookmark").click());
+    const sb = $("shortcuts-btn"); if (sb) sb.addEventListener("click", () => toggleShortcuts());
+    const sc = $("shortcuts-close"); if (sc) sc.addEventListener("click", () => toggleShortcuts(false));
+    const box = $("shortcuts"); if (box) box.addEventListener("click", e => { if (e.target === box) toggleShortcuts(false); });
+    document.addEventListener("keydown", e => {
+      const tag = (e.target.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "select" || tag === "textarea" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "Escape") { toggleShortcuts(false); return; }
+      if (e.key === "?") { e.preventDefault(); toggleShortcuts(); return; }
+      if (e.key === "/") { e.preventDefault(); $("search").focus(); return; }
+      if (e.key === "ArrowRight" || e.key === "j" || e.key === "J" || e.key === "Enter") { e.preventDefault(); move(1); return; }
+      if (e.key === "ArrowLeft" || e.key === "k" || e.key === "K") { e.preventDefault(); move(-1); return; }
+      if (e.key === "b" || e.key === "B") { e.preventDefault(); $("bookmark").click(); return; }
+      if (e.key === "r" || e.key === "R") { e.preventDefault(); $("random").click(); return; }
+      const q = byId(currentId);
+      if (!q || answerState(q)) return;
+      let i = -1;
+      if (/^[1-9]$/.test(e.key)) i = Number(e.key) - 1;
+      else if (/^[a-z]$/i.test(e.key)) i = "abcdefghijklmnopqrstuvwxyz".indexOf(e.key.toLowerCase());
+      if (i >= 0 && i < (q.options || []).length) { e.preventDefault(); choose(q, i); }
+    });
   }
   function choose(q,choice){
     if(answerState(q))return;
@@ -156,5 +270,5 @@
   $("bookmark").addEventListener("click",()=>{const q=byId(currentId);if(!q)return;state.bookmarks=state.bookmarks.includes(q.id)?state.bookmarks.filter(id=>id!==q.id):[...state.bookmarks,q.id];persist();renderQuestion();renderList(false);});
   $("random").addEventListener("click",()=>{if(!visible.length)return;const pool=visible.filter(q=>q.id!==currentId);const q=(pool.length?pool:visible)[Math.floor(Math.random()*(pool.length||visible.length))];currentId=q.id;renderQuestion();});
   document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>{view=btn.dataset.view;document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===btn));$("page-title").textContent=view==="study"?"Question bank":view==="bookmarks"?"Bookmarked questions":"Review answers";renderList(true);}));
-  initFilters();updateStats();renderList(true);
+  initChrome();initFilters();updateStats();renderList(true);
 })();

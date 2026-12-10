@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#071426">
   <meta name="description" content="OB/GYN Master — Obstetrics and Gynecology question bank">
   <title>OB/GYN Master · Study</title>
@@ -19,11 +19,22 @@
       <button class="nav-item active" data-view="study">▦ <span>Question bank</span></button>
       <button class="nav-item" data-view="bookmarks">☆ <span>Bookmarks</span></button>
       <button class="nav-item" data-view="review">↻ <span>Review answers</span></button>
-      <div class="sidebar-note"><b>Keep learning.</b><p>Your progress is saved on this device.</p></div>
+      <div class="sidebar-note"><b>Keep learning.</b><p>Your progress is saved on this device.</p><p class="kbd-hint">Press <kbd>?</kbd> for shortcuts.</p></div>
       <a class="back-link" href="classic/">← Classic version</a>
     </aside>
     <main class="main">
-      <header class="topbar"><div><span class="eyebrow">OBSTETRICS &amp; GYNAECOLOGY</span><h1 id="page-title">Question bank</h1></div><span class="local-pill">V2</span></header>
+      <header class="topbar">
+        <div><span class="eyebrow">OBSTETRICS &amp; GYNAECOLOGY</span><h1 id="page-title">Question bank</h1></div>
+        <div class="topbar-right">
+          <div class="study-progress" id="study-progress" aria-hidden="true"><div class="bar"><span></span></div><small class="pct">0% answered</small></div>
+          <span class="local-pill">V2</span>
+        </div>
+      </header>
+      <nav class="mobile-nav" aria-label="Views">
+        <button class="mnav active" data-view="study">Question bank</button>
+        <button class="mnav" data-view="bookmarks">Bookmarks</button>
+        <button class="mnav" data-view="review">Review</button>
+      </nav>
       <section class="stats-grid" aria-label="Study statistics">
         <article class="stat-card"><span>Total questions</span><strong id="stat-total">—</strong><small>MCQ + EMQ</small></article>
         <article class="stat-card"><span>Attempted</span><strong id="stat-attempted">0</strong><small>On this device</small></article>
@@ -32,18 +43,36 @@
       </section>
       <section class="workspace">
         <div class="filters panel">
-          <label class="search-label" for="search">Search questions</label>
-          <input id="search" type="search" placeholder="Search a topic, question or keyword…">
-          <div class="filter-row"><label for="area">Discipline</label><select id="area"><option value="all">All disciplines</option><option>Obstetrics</option><option>Gynecology</option></select></div>
-          <div class="filter-row"><label for="kind">Question type</label><select id="kind"><option value="all">MCQ + EMQ</option><option>MCQ</option><option>EMQ</option></select></div>
-          <div class="filter-row"><label for="chapter">Chapter</label><select id="chapter"><option value="all">All chapters</option></select></div>
-          <div class="filter-row"><label for="status">Progress</label><select id="status"><option value="all">All questions</option><option value="unanswered">Unanswered</option><option value="correct">Correct</option><option value="incorrect">Incorrect</option></select></div>
-          <button id="clear-filters" class="quiet-button">Clear filters</button>
+          <button id="filters-toggle" class="filters-toggle" aria-expanded="false" aria-controls="filters-body"><span>Filters <span class="filter-count" id="filter-count" hidden>0</span></span><span aria-hidden="true">▾</span></button>
+          <div class="filters-body" id="filters-body">
+            <label class="search-label" for="search">Search questions</label>
+            <input id="search" type="search" placeholder="Search a topic, question or keyword…">
+            <div class="filter-row"><label for="area">Discipline</label><select id="area"><option value="all">All disciplines</option><option>Obstetrics</option><option>Gynecology</option></select></div>
+            <div class="filter-row"><label for="kind">Question type</label><select id="kind"><option value="all">MCQ + EMQ</option><option>MCQ</option><option>EMQ</option></select></div>
+            <div class="filter-row"><label for="chapter">Chapter</label><select id="chapter"><option value="all">All chapters</option></select></div>
+            <div class="filter-row"><label for="status">Progress</label><select id="status"><option value="all">All questions</option><option value="unanswered">Unanswered</option><option value="correct">Correct</option><option value="incorrect">Incorrect</option></select></div>
+            <button id="clear-filters" class="quiet-button">Clear filters</button>
+          </div>
+          <div class="quick-filters" role="group" aria-label="Quick filters">
+            <button class="chip-btn" data-status="unanswered">Unanswered</button>
+            <button class="chip-btn" data-status="incorrect">Got wrong</button>
+            <button class="chip-btn" data-status="correct">Correct</button>
+          </div>
+          <div class="chips" id="filter-chips"></div>
           <div class="result-count" id="result-count"></div>
           <div id="weak"></div>
         </div>
         <div class="question-column">
-          <div class="question-toolbar"><span id="position">Question 1</span><div><button id="bookmark" class="icon-button" aria-label="Bookmark question">☆</button><button id="random" class="quiet-button">Random question</button></div></div>
+          <div class="resume" id="resume" hidden></div>
+          <div class="rail" id="rail" aria-label="Questions in this set"></div>
+          <div class="question-toolbar">
+            <span id="position">Question 1</span>
+            <div>
+              <button id="bookmark" class="icon-button" aria-label="Bookmark question">☆</button>
+              <button id="random" class="quiet-button">Random question</button>
+              <button id="shortcuts-btn" class="icon-button help" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+            </div>
+          </div>
           <article id="question-card" class="question-card panel" aria-live="polite">
             <div class="loading">Loading question bank…</div>
           </article>
@@ -52,6 +81,30 @@
       </section>
       <footer>OB/GYN Master · For education only. Each explanation cites its source. Progress is saved on this device only.</footer>
     </main>
+  </div>
+
+  <div class="mobile-actions" id="mobile-actions" aria-label="Question actions">
+    <button id="m-prev" class="mob-btn" aria-label="Previous question">←</button>
+    <button id="m-bookmark" class="mob-btn star" aria-label="Bookmark question">☆</button>
+    <div class="mob-mid"><span class="mob-pos">—</span><div class="mob-progress"><span></span></div></div>
+    <button id="m-next" class="mob-btn primary" aria-label="Next question">→</button>
+  </div>
+
+  <div class="shortcuts" id="shortcuts" hidden role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+    <div class="shortcuts-card">
+      <h2>Keyboard shortcuts</h2>
+      <dl>
+        <div><dt><kbd>→</kbd> <kbd>j</kbd></dt><dd>Next question</dd></div>
+        <div><dt><kbd>←</kbd> <kbd>k</kbd></dt><dd>Previous question</dd></div>
+        <div><dt><kbd>1</kbd>–<kbd>9</kbd> <kbd>a</kbd>–<kbd>j</kbd></dt><dd>Pick an answer</dd></div>
+        <div><dt><kbd>Enter</kbd></dt><dd>Next question</dd></div>
+        <div><dt><kbd>b</kbd></dt><dd>Bookmark</dd></div>
+        <div><dt><kbd>r</kbd></dt><dd>Random question</dd></div>
+        <div><dt><kbd>/</kbd></dt><dd>Search</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>Close this panel</dd></div>
+      </dl>
+      <button id="shortcuts-close" class="primary-button">Close</button>
+    </div>
   </div>
 </body>
 </html>

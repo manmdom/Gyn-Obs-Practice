@@ -35,3 +35,15 @@ Deploys to Netlify from `main` (`netlify.toml`: build `npm run build`, publish `
 ## Editorial policy
 
 Never invent medical content. Questions flagged `ANSWER NOT FROM KEY` are marked **UNVERIFIED** in the explanation panel until an editor confirms them. Reports submitted from the app are listed in Admin.
+
+## AI tutor
+
+Every question has an **Ask AI Tutor** panel, and there is a full Tutor page with teaching modes
+(simple, deep, exam, socratic, revision, case, quiz), Arabic/English/mixed, and saved conversations.
+
+It is provider-agnostic: the browser posts `{model, system, messages, maxTokens}` to a proxy URL and
+reads back a `data:` SSE stream. The key never reaches the browser.
+
+Setup: deploy `worker/index.js` on Cloudflare Workers (free) with `GEMINI_API_KEY` set, then paste the
+worker URL in **Admin → AI tutor**. Without it the tutor shows a clear "not configured" state and never
+fabricates an answer. See `worker/README.md`.

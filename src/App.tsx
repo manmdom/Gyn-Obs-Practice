@@ -11,6 +11,7 @@ import { Admin } from './pages/Admin'
 import { ImportPage } from './pages/Import'
 import { Flashcards } from './pages/Flashcards'
 import { Challenge } from './pages/Challenge'
+import { Tutor } from './pages/Tutor'
 
 function parseHash(): { route: RouteName; params: Record<string, string> } {
   const raw = window.location.hash.replace(/^#\/?/, '')
@@ -59,6 +60,7 @@ function Inner() {
       {route === 'review' && <Review key={JSON.stringify(params)} params={params} go={go} />}
       {route === 'flashcards' && <Flashcards key={JSON.stringify(params)} params={params} go={go} />}
       {route === 'challenge' && <Challenge go={go} />}
+      {route === 'tutor' && <Tutor go={go} />}
       {route === 'bookmarks' && <Bookmarks go={go} />}
       {route === 'admin' && <Admin go={go} />}
       {route === 'import' && <ImportPage go={go} />}

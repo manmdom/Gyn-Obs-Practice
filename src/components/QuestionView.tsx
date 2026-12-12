@@ -5,6 +5,7 @@ import { LETTERS } from '../lib/bank'
 import { figureFor } from '../lib/media'
 import { useStore } from '../lib/store'
 import { Explanation } from './Explanation'
+import { AITutor } from './AITutor'
 import { Lightbox } from './Lightbox'
 
 interface Props {
@@ -149,6 +150,8 @@ export function QuestionView(p: Props) {
       </div>
 
       {p.showExplanation && p.submitted && <Explanation q={q} />}
+
+      <AITutor q={q} selected={p.selected} submitted={p.submitted} examMode={p.hideSubmit} />
 
       <div className="mt-4 flex items-center justify-between gap-3">
         <button className="btn-ghost" disabled={!p.canPrev} onClick={p.onPrev}><ChevronLeft size={17} /> Previous</button>

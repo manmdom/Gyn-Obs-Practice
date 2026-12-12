@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react'
-import { Flag, Download, Database, Upload, CheckCircle2, ListChecks, Plus, Search, Pencil } from 'lucide-react'
+import { Flag, Download, Database, Upload, CheckCircle2, ListChecks, Plus, Search, Pencil, Sparkles, Save } from 'lucide-react'
 import { QuestionEditor } from '../components/QuestionEditor'
 import { isCustom, search as qsearch } from '../lib/bank'
 import { nextCustomId } from '../lib/db'
 import type { Question } from '../lib/types'
+import { loadConfig, saveConfig, isConfigured, DEFAULT_AI, type AIConfig } from '../lib/ai'
 import { useStore } from '../lib/store'
 import { PageHeader, EmptyState } from '../components/ui'
 import { allQuestions } from '../lib/bank'
@@ -11,7 +12,12 @@ import { resolveReport } from '../lib/db'
 
 export function Admin({ go }: { go: (r: any) => void }) {
   const { reports, attempts, stats, reload } = useStore()
-  const [tab, setTab] = useState<'reports' | 'questions' | 'data'>('reports')
+  const [tab, setTab] = useState<'reports' | 'questions' | 'data' | 'ai'>('reports')
+  const [ai, setAi] = useState<AIConfig>(DEFAULT_AI)
+  const [aiSaved, setAiSaved] = useState(false)
+
+  React.useEffect(() => { loadConfig().then(setAi) }, [])
+  const saveAi = async () => { setAi(await saveConfig(ai)); setAiSaved(true); setTimeout(() => setAiSaved(false), 2000) }
   const [term, setTerm] = useState('')
   const [editing, setEditing] = useState<Question | null>(null)
   const [shown, setShown] = useState(40)
@@ -44,6 +50,7 @@ export function Admin({ go }: { go: (r: any) => void }) {
       <div className="mb-4 flex gap-2">
         <button className={`btn ${tab === 'reports' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setTab('reports')}><Flag size={15} /> Reports {open.length > 0 && <span className="rounded-full bg-bad-500 px-1.5 text-[10px] text-white">{open.length}</span>}</button>
         <button className={`btn ${tab === 'questions' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setTab('questions')}><ListChecks size={15} /> Questions</button>
+        <button className={`btn ${tab === 'ai' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setTab('ai')}><Sparkles size={15} /> AI tutor</button>
         <button className={`btn ${tab === 'data' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setTab('data')}><Database size={15} /> Data</button>
       </div>
 
@@ -69,6 +76,54 @@ export function Admin({ go }: { go: (r: any) => void }) {
             ))}
           </div>
         )
+      )}
+
+      {tab === 'ai' && (
+        <div className="card mx-auto max-w-2xl p-5">
+          <h3 className="text-sm font-extrabold text-navy-900 dark:text-white">AI tutor</h3>
+          <p className="mt-1 text-xs text-navy-500 dark:text-navy-400">
+            The tutor calls a proxy that holds the API key. Deploy the worker in <code>worker/</code> and paste its URL here. Without a URL the tutor stays off — it never invents answers.
+          </p>
+          <div className="mt-4 space-y-3">
+            <div>
+              <label className="label">Proxy URL</label>
+              <input className="input" placeholder="https://gynobs-ai.<account>.workers.dev" value={ai.endpoint} onChange={e => setAi({ ...ai, endpoint: e.target.value })} />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="label">Model</label>
+                <input className="input" value={ai.model} onChange={e => setAi({ ...ai, model: e.target.value })} />
+              </div>
+              <div>
+                <label className="label">Daily messages per device</label>
+                <input className="input" type="number" min={5} max={500} value={ai.dailyLimit} onChange={e => setAi({ ...ai, dailyLimit: parseInt(e.target.value, 10) || 60 })} />
+              </div>
+              <div>
+                <label className="label">Max response tokens</label>
+                <input className="input" type="number" min={200} max={4096} value={ai.maxTokens} onChange={e => setAi({ ...ai, maxTokens: parseInt(e.target.value, 10) || 1200 })} />
+              </div>
+              <div>
+                <label className="label">Default language</label>
+                <select className="input" value={ai.lang} onChange={e => setAi({ ...ai, lang: e.target.value as any })}>
+                  <option value="en">English</option>
+                  <option value="ar">Arabic</option>
+                  <option value="mix">Mixed Arabic + English terms</option>
+                </select>
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-sm font-semibold text-navy-700 dark:text-navy-200">
+              <input type="checkbox" checked={ai.enabled} onChange={e => setAi({ ...ai, enabled: e.target.checked })} className="h-4 w-4 rounded border-navy-300" />
+              Enable the AI tutor for students
+            </label>
+          </div>
+          <div className="mt-4 flex items-center gap-2">
+            <button className="btn-primary" onClick={saveAi}><Save size={15} /> Save</button>
+            {aiSaved && <span className="text-xs font-semibold text-ok-600">Saved</span>}
+            <span className={`ml-auto rounded-full px-2.5 py-1 text-[11px] font-bold ${isConfigured(ai) ? 'bg-ok-50 text-ok-700' : 'bg-navy-100 text-navy-500 dark:bg-navy-800'}`}>
+              {isConfigured(ai) ? 'Configured' : 'Not configured'}
+            </span>
+          </div>
+        </div>
       )}
 
       {tab === 'questions' && (

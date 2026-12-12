@@ -1,8 +1,8 @@
 import React from 'react'
-import { LayoutDashboard, Library, GraduationCap, Timer, RotateCcw, Bookmark, Moon, Sun, Menu, X, Settings2, Flame, Layers, Zap } from 'lucide-react'
+import { LayoutDashboard, Library, GraduationCap, Timer, RotateCcw, Bookmark, Moon, Sun, Menu, X, Settings2, Flame, Layers, Zap, Sparkles } from 'lucide-react'
 import { useStore } from '../lib/store'
 
-export type RouteName = 'dashboard' | 'bank' | 'practice' | 'exam' | 'review' | 'bookmarks' | 'admin' | 'import' | 'flashcards' | 'challenge'
+export type RouteName = 'dashboard' | 'bank' | 'practice' | 'exam' | 'review' | 'bookmarks' | 'admin' | 'import' | 'flashcards' | 'challenge' | 'tutor'
 
 const NAV: { name: RouteName; label: string; short?: string; icon: React.ReactNode }[] = [
   { name: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} /> },
@@ -12,6 +12,7 @@ const NAV: { name: RouteName; label: string; short?: string; icon: React.ReactNo
   { name: 'review', label: 'Review', icon: <RotateCcw size={18} /> },
   { name: 'flashcards', label: 'Flashcards', icon: <Layers size={18} /> },
   { name: 'challenge', label: 'Timed challenge', icon: <Zap size={18} /> },
+  { name: 'tutor', label: 'AI Tutor', icon: <Sparkles size={18} /> },
   { name: 'bookmarks', label: 'Bookmarks', icon: <Bookmark size={18} /> },
 ]
 

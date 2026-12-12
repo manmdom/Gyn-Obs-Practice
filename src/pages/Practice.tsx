@@ -13,6 +13,7 @@ export function Practice({ params, go }: { params: Record<string, string>; go: (
   const [area, setArea] = useState<string>(params.area || 'all')
   const [chapter, setChapter] = useState<string>(params.chapter || 'all')
   const [status, setStatus] = useState<string>(params.status || 'all')
+  const [kind, setKind] = useState<string>(params.kind || 'all')
   const [count, setCount] = useState<string>(params.random || '20')
   const [order, setOrder] = useState<'curriculum' | 'shuffle'>('curriculum')
   const [started, setStarted] = useState<number[] | null>(null)
@@ -28,7 +29,7 @@ export function Practice({ params, go }: { params: Record<string, string>; go: (
   const latest = useMemo(() => latestMap(attempts), [attempts])
 
   const build = (): number[] => {
-    let pool = allQuestions().filter(q => (area === 'all' || q.area === area) && (chapter === 'all' || q.chapter === chapter))
+    let pool = allQuestions().filter(q => (area === 'all' || q.area === area) && (chapter === 'all' || q.chapter === chapter) && (kind === 'all' || q.kind === kind))
     if (status === 'unanswered') pool = pool.filter(q => !latest.has(q.id))
     if (status === 'wrong') pool = pool.filter(q => { const a = latest.get(q.id); return a && !a.correct })
     if (status === 'correct') pool = pool.filter(q => latest.get(q.id)?.correct)
@@ -84,6 +85,14 @@ export function Practice({ params, go }: { params: Record<string, string>; go: (
             <select className="input" value={chapter} onChange={e => setChapter(e.target.value)}>
               <option value="all">All chapters</option>
               {chapters.map(c => <option key={c.name} value={c.name}>{c.name} ({c.count})</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="label">Question type</label>
+            <select className="input" value={kind} onChange={e => setKind(e.target.value)}>
+              <option value="all">MCQ + EMQ</option>
+              <option value="MCQ">MCQ only</option>
+              <option value="EMQ">EMQ only</option>
             </select>
           </div>
           <div>

@@ -16,6 +16,7 @@ export function Exam({ go }: { go: (r: any, p?: any) => void }) {
   const [minutes, setMinutes] = useState('30')
   const [area, setArea] = useState('all')
   const [chapter, setChapter] = useState('all')
+  const [kind, setKind] = useState('all')
   const [session, setSession] = useState<ExamSession | null>(null)
   const [idx, setIdx] = useState(0)
   const [left, setLeft] = useState(0)
@@ -48,7 +49,7 @@ export function Exam({ go }: { go: (r: any, p?: any) => void }) {
       setPhase('running'); startedAt.current = resume.startedAt
       return
     }
-    let pool = allQuestions().filter(q => (area === 'all' || q.area === area) && (chapter === 'all' || q.chapter === chapter)).map(q => q.id)
+    let pool = allQuestions().filter(q => (area === 'all' || q.area === area) && (chapter === 'all' || q.chapter === chapter) && (kind === 'all' || q.kind === kind)).map(q => q.id)
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[pool[i], pool[j]] = [pool[j], pool[i]] }
     const n = Math.min(parseInt(count, 10) || 30, pool.length)
     const s: ExamSession = {
@@ -122,6 +123,19 @@ export function Exam({ go }: { go: (r: any, p?: any) => void }) {
                 <option value="all">All chapters</option>
                 {chapters.map(c => <option key={c.name} value={c.name}>{c.name} ({c.count})</option>)}
               </select>
+            </div>
+            <div>
+              <label className="label">Question type</label>
+              <select className="input" value={kind} onChange={e => setKind(e.target.value)}>
+                <option value="all">MCQ + EMQ</option>
+                <option value="MCQ">MCQ only</option>
+                <option value="EMQ">EMQ only</option>
+              </select>
+            </div>
+            <div className="flex items-end">
+              <p className="text-xs font-semibold text-navy-500 dark:text-navy-400">
+                {allQuestions().filter(q => (area === 'all' || q.area === area) && (chapter === 'all' || q.chapter === chapter) && (kind === 'all' || q.kind === kind)).length} questions available
+              </p>
             </div>
           </div>
           <button className="btn-primary mt-5 w-full py-3" onClick={() => start()}>

@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import * as dbx from './db'
 import { setCustom } from './bank'
+import * as srs from './srs'
 import { computeStats, latestMap, type Stats } from './progress'
 import type { Attempt, Bookmark, Note, Report } from './types'
 
@@ -13,6 +14,8 @@ interface Store {
   latest: Map<number, Attempt>
   stats: Stats
   theme: 'light' | 'dark'
+  due: number
+  bumpDue: () => void
   addAttempt: (a: Omit<Attempt, 'id'>) => Promise<void>
   toggleBookmark: (qid: number) => Promise<void>
   saveNote: (qid: number, text: string) => Promise<void>
@@ -30,6 +33,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [notes, setNotes] = useState<Map<number, string>>(new Map())
   const [reports, setReports] = useState<Report[]>([])
   const [theme, setThemeState] = useState<'light' | 'dark'>('light')
+  const [dueTick, setDueTick] = useState(0)
+  const [due, setDue] = useState(0)
 
   const reload = useCallback(async () => {
     const [a, b, n, r, custom, overrides] = await Promise.all([
@@ -47,6 +52,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const t = await dbx.getMeta<'light' | 'dark'>('theme')
       if (t) setThemeState(t)
       await reload()
+      setDue((await srs.dueCards()).length)
       setReady(true)
     })()
   }, [reload])
@@ -64,6 +70,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const addAttempt = useCallback(async (a: Omit<Attempt, 'id'>) => {
     await dbx.recordAttempt(a)
     setAttempts(prev => [...prev, { ...a }])
+    // feed the spaced-repetition scheduler
+    try { await srs.review(a.qid, a.correct ? 'good' : 'again') } catch { /* non-blocking */ }
+    setDueTick(t => t + 1)
   }, [])
 
   const toggleBookmark = useCallback(async (qid: number) => {
@@ -89,11 +98,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setReports(prev => [...prev, { ...r, id }])
   }, [])
 
+  useEffect(() => { srs.dueCards().then(c => setDue(c.length)) }, [dueTick])
+
   const stats = useMemo(() => computeStats(attempts), [attempts])
   const latest = useMemo(() => latestMap(attempts), [attempts])
 
   const value: Store = {
-    ready, attempts, bookmarks, notes, reports, latest, stats, theme,
+    ready, attempts, bookmarks, notes, reports, latest, stats, theme, due,
+    bumpDue: () => setDueTick(t => t + 1),
     addAttempt, toggleBookmark, saveNote, addReport, setTheme, reload,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

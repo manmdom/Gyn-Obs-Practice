@@ -2,7 +2,7 @@ import { openDB, type IDBPDatabase } from 'idb'
 import type { Attempt, Bookmark, Note, Report, ExamSession, Question } from './types'
 
 const DB_NAME = 'gyn-obs-practice'
-const DB_VERSION = 2
+const DB_VERSION = 3
 
 let dbp: Promise<IDBPDatabase> | null = null
 
@@ -25,6 +25,10 @@ export function db(): Promise<IDBPDatabase> {
         if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'k' })
         if (!d.objectStoreNames.contains('custom')) d.createObjectStore('custom', { keyPath: 'id' })
         if (!d.objectStoreNames.contains('overrides')) d.createObjectStore('overrides', { keyPath: 'id' })
+        if (!d.objectStoreNames.contains('srs')) {
+          const s = d.createObjectStore('srs', { keyPath: 'qid' })
+          s.createIndex('due', 'due')
+        }
       },
     })
   }

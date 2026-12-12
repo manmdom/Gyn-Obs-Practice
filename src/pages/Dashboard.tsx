@@ -1,17 +1,36 @@
 import React from 'react'
-import { Layers, CheckCircle2, Target, Bookmark, ArrowRight, Timer, RotateCcw, Library, Shuffle, TrendingUp, Flame } from 'lucide-react'
+import { Layers, CheckCircle2, Target, Bookmark, ArrowRight, Timer, RotateCcw, Library, Shuffle, TrendingUp, Flame, Brain, Layers3 } from 'lucide-react'
 import { useStore } from '../lib/store'
+import { XpBar, DailyGoal, BadgeGrid, StreakCard } from '../components/Gamify'
+import { xpOf, todayCount, badges as makeBadges } from '../lib/gamify'
+import { allExams } from '../lib/db'
+import { getMeta, setMeta } from '../lib/db'
 import { PageHeader, StatCard, EmptyState } from '../components/ui'
 import { Ring, AreaChart, Bar } from '../components/Charts'
 import type { RouteName } from '../components/Shell'
 import { getQuestion } from '../lib/bank'
 
 export function Dashboard({ go }: { go: (r: RouteName, p?: Record<string, string>) => void }) {
-  const { stats, bookmarks, attempts, ready } = useStore()
+  const { stats, bookmarks, attempts, ready, due } = useStore()
   const recent = attempts.slice(-6).reverse()
+  const [examCount, setExamCount] = React.useState(0)
+  const [goal, setGoal] = React.useState(20)
+
+  React.useEffect(() => {
+    allExams().then(l => setExamCount(l.filter(e => e.finished).length))
+    getMeta<number>('daily-goal').then(g => { if (g) setGoal(g) })
+  }, [])
+
+  const xp = xpOf(attempts)
+  const today = todayCount(attempts)
+  const perfectChapters = stats.perChapter.filter(c => c.attempted >= 5 && c.accuracy === 1).length
+  const badgeList = makeBadges(attempts, stats, { exams: examCount, perfectChapters })
+  const setDailyGoal = (n: number) => { setGoal(n); setMeta('daily-goal', n) }
 
   const quick = [
-    { label: 'Continue practising', desc: 'Pick up where you left off', icon: <ArrowRight size={18} />, onClick: () => go('practice'), primary: true },
+    { label: "Today's review", desc: due > 0 ? `${due} card${due === 1 ? '' : 's'} due now` : 'Nothing due — come back later', icon: <Brain size={18} />, onClick: () => go('review', { bucket: 'due' }), primary: true },
+    { label: 'Flashcards', desc: 'Flip, recall, repeat', icon: <Layers3 size={18} />, onClick: () => go('flashcards') },
+    { label: 'Continue practising', desc: 'Pick up where you left off', icon: <ArrowRight size={18} />, onClick: () => go('practice') },
     { label: 'Random quiz', desc: '10 mixed questions', icon: <Shuffle size={18} />, onClick: () => go('practice', { random: '10' }) },
     { label: 'Exam mode', desc: 'Timed, no feedback', icon: <Timer size={18} />, onClick: () => go('exam') },
     { label: 'Review wrong answers', desc: `${stats.incorrect} to review`, icon: <RotateCcw size={18} />, onClick: () => go('review', { bucket: 'wrong' }) },
@@ -31,6 +50,12 @@ export function Dashboard({ go }: { go: (r: RouteName, p?: Record<string, string
         <StatCard label="Solved" value={stats.attempted} sub={`${Math.round(stats.progressPct * 100)}% of the bank`} icon={<CheckCircle2 size={15} />} tone="med" />
         <StatCard label="Accuracy" value={stats.attempted ? `${Math.round(stats.accuracy * 100)}%` : '—'} sub={`${stats.correct} correct`} icon={<Target size={15} />} tone="ok" />
         <StatCard label="Bookmarked" value={bookmarks.size} sub="Saved for revision" icon={<Bookmark size={15} />} tone="amber" />
+      </div>
+
+      <div className="mt-3 grid items-stretch gap-3 lg:grid-cols-3">
+        <XpBar xp={xp} />
+        <DailyGoal done={today} goal={goal} onSet={setDailyGoal} />
+        <StreakCard streak={stats.streak} />
       </div>
 
       <div className="mt-3 grid items-start gap-3 lg:grid-cols-3">
@@ -103,6 +128,10 @@ export function Dashboard({ go }: { go: (r: RouteName, p?: Record<string, string
             ))}
           </div>
         </div>
+      </div>
+
+      <div className="mt-3">
+        <BadgeGrid badges={badgeList} />
       </div>
 
       <div className="mt-3 card p-5">

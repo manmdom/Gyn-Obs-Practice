@@ -4,6 +4,7 @@ import { getQuestion } from '../lib/bank'
 import { useStore } from '../lib/store'
 import type { Mode } from '../lib/types'
 import { QuestionView } from './QuestionView'
+import { setMeta } from '../lib/db'
 
 interface Props {
   qids: number[]
@@ -11,9 +12,10 @@ interface Props {
   title: string
   onExit: () => void
   onRestart?: () => void
+  persistKey?: string
 }
 
-export function Solver({ qids, mode, title, onExit, onRestart }: Props) {
+export function Solver({ qids, mode, title, onExit, onRestart, persistKey }: Props) {
   const { addAttempt } = useStore()
   const [idx, setIdx] = useState(0)
   const [answers, setAnswers] = useState<Record<number, number | null>>({})
@@ -26,6 +28,12 @@ export function Solver({ qids, mode, title, onExit, onRestart }: Props) {
   const isSubmitted = q ? submitted.has(q.id) : false
 
   useEffect(() => { shownAt.current = Date.now() }, [idx])
+
+  // autosave position for practice sessions
+  useEffect(() => {
+    if (!persistKey) return
+    setMeta(persistKey, { idx, answers, submitted: [...submitted], qids, title, at: Date.now() })
+  }, [persistKey, idx, answers, submitted, qids, title])
 
   const answeredCount = useMemo(() => qids.filter(id => submitted.has(id)).length, [qids, submitted])
   const correctCount = useMemo(

@@ -1,10 +1,12 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Play, Shuffle } from 'lucide-react'
 import { allQuestions, AREAS, chaptersOf, search } from '../lib/bank'
 import { useStore } from '../lib/store'
 import { latestMap } from '../lib/progress'
 import { PageHeader, Segmented } from '../components/ui'
 import { Solver } from '../components/Solver'
+import { getMeta, setMeta } from '../lib/db'
+import { ArrowRight } from 'lucide-react'
 
 export function Practice({ params, go }: { params: Record<string, string>; go: (r: any, p?: any) => void }) {
   const { attempts } = useStore()
@@ -15,6 +17,13 @@ export function Practice({ params, go }: { params: Record<string, string>; go: (
   const [order, setOrder] = useState<'curriculum' | 'shuffle'>('curriculum')
   const [started, setStarted] = useState<number[] | null>(null)
   const [sessionKey, setSessionKey] = useState(0)
+  const [resume, setResume] = useState<any>(null)
+
+  useEffect(() => {
+    getMeta<any>('practice-session').then(s => {
+      if (s && s.qids?.length && s.idx < s.qids.length) setResume(s)
+    })
+  }, [])
 
   const latest = useMemo(() => latestMap(attempts), [attempts])
 
@@ -39,6 +48,7 @@ export function Practice({ params, go }: { params: Record<string, string>; go: (
         qids={started}
         mode="practice"
         title={chapter !== 'all' ? chapter : area !== 'all' ? area : 'Mixed practice'}
+        persistKey="practice-session"
         onExit={() => { setStarted(null); go('dashboard') }}
         onRestart={() => { setSessionKey(k => k + 1); setStarted(build()) }}
       />
@@ -50,6 +60,16 @@ export function Practice({ params, go }: { params: Record<string, string>; go: (
   return (
     <div>
       <PageHeader title="Practice mode" subtitle="Immediate feedback and full explanations" />
+      {resume && (
+        <div className="card mx-auto mb-3 flex max-w-2xl flex-wrap items-center gap-3 border-med-200 bg-med-50/60 p-4 dark:border-med-800 dark:bg-med-900/20">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-navy-900 dark:text-white">Continue where you stopped</p>
+            <p className="text-xs text-navy-500 dark:text-navy-400">{resume.title} — question {resume.idx + 1} of {resume.qids.length}</p>
+          </div>
+          <button className="btn-primary py-2 text-xs" onClick={() => { setStarted(resume.qids); setSessionKey(k => k + 1) }}>Resume <ArrowRight size={14} /></button>
+          <button className="btn-ghost py-2 text-xs" onClick={() => { setMeta('practice-session', null); setResume(null) }}>Dismiss</button>
+        </div>
+      )}
       <div className="card mx-auto max-w-2xl p-5 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>

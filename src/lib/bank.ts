@@ -1,23 +1,30 @@
 import raw from '../data/questions.json'
 import type { Question, Area, Kind } from './types'
 
-export const QUESTIONS: Question[] = raw as unknown as Question[]
+const BASE: Question[] = raw as unknown as Question[]
 
-export const byId = new Map<number, Question>(QUESTIONS.map(q => [q.id, q]))
+let ALL: Question[] = BASE.slice()
+let INDEX = new Map<number, Question>(ALL.map(q => [q.id, q]))
+
+export function allQuestions(): Question[] { return ALL }
+export function getQuestion(id: number): Question | undefined { return INDEX.get(id) }
+export function baseQuestions(): Question[] { return BASE }
+export function isCustom(id: number): boolean { return id >= 100000 }
+
+export function setCustom(custom: Question[], overrides: Record<string, Partial<Question>>) {
+  const merged = BASE.map(q => (overrides[q.id] ? { ...q, ...overrides[q.id] } : q))
+  ALL = [...merged, ...custom]
+  INDEX = new Map(ALL.map(q => [q.id, q]))
+}
 
 export const AREAS: Area[] = ['Obstetrics', 'Gynecology']
 export const KINDS: Kind[] = ['MCQ', 'EMQ']
 
-export interface ChapterInfo {
-  name: string
-  area: Area
-  count: number
-  kinds: Kind[]
-}
+export interface ChapterInfo { name: string; area: Area; count: number; kinds: Kind[] }
 
-export const CHAPTERS: ChapterInfo[] = (() => {
+export function allChapters(): ChapterInfo[] {
   const map = new Map<string, ChapterInfo>()
-  for (const q of QUESTIONS) {
+  for (const q of ALL) {
     const key = `${q.area}::${q.chapter}`
     let c = map.get(key)
     if (!c) { c = { name: q.chapter, area: q.area, count: 0, kinds: [] }; map.set(key, c) }
@@ -25,15 +32,14 @@ export const CHAPTERS: ChapterInfo[] = (() => {
     if (!c.kinds.includes(q.kind)) c.kinds.push(q.kind)
   }
   return [...map.values()].sort((a, b) => a.area.localeCompare(b.area) || a.name.localeCompare(b.name))
-})()
-
-export const chapterKey = (q: Question) => `${q.area}::${q.chapter}`
-
-export const chapterCounts = new Map<string, number>(CHAPTERS.map(c => [`${c.area}::${c.name}`, c.count]))
+}
 
 export function chaptersOf(area: Area | 'all'): ChapterInfo[] {
-  return area === 'all' ? CHAPTERS : CHAPTERS.filter(c => c.area === area)
+  const all = allChapters()
+  return area === 'all' ? all : all.filter(c => c.area === area)
 }
+
+export const chapterKey = (q: Question) => `${q.area}::${q.chapter}`
 
 export function search(q: Question, term: string): boolean {
   const t = term.trim().toLowerCase()

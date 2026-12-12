@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { Play, Shuffle } from 'lucide-react'
-import { QUESTIONS, AREAS, chaptersOf, search } from '../lib/bank'
+import { allQuestions, AREAS, chaptersOf, search } from '../lib/bank'
 import { useStore } from '../lib/store'
 import { latestMap } from '../lib/progress'
 import { PageHeader, Segmented } from '../components/ui'
@@ -19,7 +19,7 @@ export function Practice({ params, go }: { params: Record<string, string>; go: (
   const latest = useMemo(() => latestMap(attempts), [attempts])
 
   const build = (): number[] => {
-    let pool = QUESTIONS.filter(q => (area === 'all' || q.area === area) && (chapter === 'all' || q.chapter === chapter))
+    let pool = allQuestions().filter(q => (area === 'all' || q.area === area) && (chapter === 'all' || q.chapter === chapter))
     if (status === 'unanswered') pool = pool.filter(q => !latest.has(q.id))
     if (status === 'wrong') pool = pool.filter(q => { const a = latest.get(q.id); return a && !a.correct })
     if (status === 'correct') pool = pool.filter(q => latest.get(q.id)?.correct)

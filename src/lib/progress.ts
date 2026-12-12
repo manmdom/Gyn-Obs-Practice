@@ -1,4 +1,4 @@
-import { QUESTIONS, byId, chapterKey } from './bank'
+import { allQuestions, getQuestion, chapterKey } from './bank'
 import type { Attempt, Question } from './types'
 
 export interface ChapterStat {
@@ -32,7 +32,7 @@ const dayKey = (ts: number) => {
 }
 
 export function computeStats(attempts: Attempt[]): Stats {
-  const total = QUESTIONS.length
+  const total = allQuestions().length
   const latest = new Map<number, Attempt>()
   for (const a of attempts) {
     const cur = latest.get(a.qid)
@@ -44,7 +44,7 @@ export function computeStats(attempts: Attempt[]): Stats {
   const incorrect = attempted - correct
 
   const perChapterMap = new Map<string, ChapterStat>()
-  for (const q of QUESTIONS) {
+  for (const q of allQuestions()) {
     const k = chapterKey(q)
     let s = perChapterMap.get(k)
     if (!s) { s = { area: q.area, chapter: q.chapter, total: 0, attempted: 0, correct: 0, accuracy: 0 }; perChapterMap.set(k, s) }
@@ -110,4 +110,3 @@ export function latestMap(attempts: Attempt[]): Map<number, Attempt> {
   return m
 }
 
-export { byId }

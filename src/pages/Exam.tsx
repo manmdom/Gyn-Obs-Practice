@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Timer, Flag, ChevronLeft, ChevronRight, Check, X, AlertTriangle, Play, RotateCcw } from 'lucide-react'
-import { QUESTIONS, AREAS, chaptersOf, byId, LETTERS } from '../lib/bank'
+import { allQuestions, AREAS, chaptersOf, getQuestion, LETTERS } from '../lib/bank'
 import { useStore } from '../lib/store'
 import { PageHeader } from '../components/ui'
 import { QuestionView } from '../components/QuestionView'
@@ -48,7 +48,7 @@ export function Exam({ go }: { go: (r: any, p?: any) => void }) {
       setPhase('running'); startedAt.current = resume.startedAt
       return
     }
-    let pool = QUESTIONS.filter(q => (area === 'all' || q.area === area) && (chapter === 'all' || q.chapter === chapter)).map(q => q.id)
+    let pool = allQuestions().filter(q => (area === 'all' || q.area === area) && (chapter === 'all' || q.chapter === chapter)).map(q => q.id)
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[pool[i], pool[j]] = [pool[j], pool[i]] }
     const n = Math.min(parseInt(count, 10) || 30, pool.length)
     const s: ExamSession = {
@@ -72,7 +72,7 @@ export function Exam({ go }: { go: (r: any, p?: any) => void }) {
     for (const qid of finished.qids) {
       const choice = finished.answers[qid]
       if (choice === undefined) continue
-      const q = byId.get(qid)!
+      const q = getQuestion(qid)!
       await addAttempt({ qid, ts: Date.now(), choice, correct: choice === q.answer, ms: 0, mode: 'exam', sessionId: id })
     }
     setSession({ ...finished, id })
@@ -137,7 +137,7 @@ export function Exam({ go }: { go: (r: any, p?: any) => void }) {
 
   // ---------- RESULT ----------
   if (phase === 'result') {
-    const correct = session.qids.filter(id => session.answers[id] === byId.get(id)!.answer).length
+    const correct = session.qids.filter(id => session.answers[id] === getQuestion(id)!.answer).length
     const answered = Object.keys(session.answers).length
     const pct = session.qids.length ? Math.round((correct / session.qids.length) * 100) : 0
     return (
@@ -161,7 +161,7 @@ export function Exam({ go }: { go: (r: any, p?: any) => void }) {
         <h2 className="mb-2 px-1 text-sm font-extrabold text-navy-900 dark:text-white">Answer review</h2>
         <div className="space-y-2">
           {session.qids.map((qid, i) => {
-            const q = byId.get(qid)!
+            const q = getQuestion(qid)!
             const choice = session.answers[qid]
             const ok = choice === q.answer
             return (
@@ -187,7 +187,7 @@ export function Exam({ go }: { go: (r: any, p?: any) => void }) {
   }
 
   // ---------- RUNNING ----------
-  const q = byId.get(session.qids[idx])!
+  const q = getQuestion(session.qids[idx])!
   const answeredCount = Object.keys(session.answers).length
   const flagged = session.flags.includes(q.id)
 

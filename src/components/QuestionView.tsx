@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Bookmark, Flag, ChevronLeft, ChevronRight, Check, X, Circle } from 'lucide-react'
 import type { Question } from '../lib/types'
 import { LETTERS } from '../lib/bank'
@@ -33,6 +33,22 @@ export function QuestionView(p: Props) {
   const fig = figureFor(q)
   const marked = bookmarks.has(q.id)
   const correctIdx = q.answer
+
+  // keyboard shortcuts: A-H select, Enter submit, arrows navigate
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return
+      const k = e.key.toUpperCase()
+      const idx = LETTERS.indexOf(k)
+      if (idx >= 0 && idx < q.options.length && !p.submitted) { p.onSelect(idx); return }
+      if (e.key === 'Enter' && !p.submitted && p.selected !== null) { p.onSubmit(); return }
+      if (e.key === 'ArrowRight' && p.canNext) { p.onNext?.(); return }
+      if (e.key === 'ArrowLeft' && p.canPrev) { p.onPrev?.() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [p, q.options.length])
 
   const optionState = (i: number): 'idle' | 'selected' | 'correct' | 'wrong' => {
     if (!p.submitted) return p.selected === i ? 'selected' : 'idle'

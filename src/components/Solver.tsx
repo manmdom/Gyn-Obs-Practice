@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, XCircle, Trophy, ArrowRight, RotateCcw } from 'lucide-react'
-import { byId } from '../lib/bank'
+import { getQuestion } from '../lib/bank'
 import { useStore } from '../lib/store'
 import type { Mode } from '../lib/types'
 import { QuestionView } from './QuestionView'
@@ -21,7 +21,7 @@ export function Solver({ qids, mode, title, onExit, onRestart }: Props) {
   const [done, setDone] = useState(false)
   const shownAt = useRef(Date.now())
 
-  const q = byId.get(qids[idx])
+  const q = getQuestion(qids[idx])
   const selected = q ? (answers[q.id] ?? null) : null
   const isSubmitted = q ? submitted.has(q.id) : false
 
@@ -30,7 +30,7 @@ export function Solver({ qids, mode, title, onExit, onRestart }: Props) {
   const answeredCount = useMemo(() => qids.filter(id => submitted.has(id)).length, [qids, submitted])
   const correctCount = useMemo(
     () => qids.filter(id => {
-      const qq = byId.get(id)
+      const qq = getQuestion(id)
       return qq && submitted.has(id) && answers[id] === qq.answer
     }).length,
     [qids, submitted, answers],

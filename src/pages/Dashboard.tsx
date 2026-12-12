@@ -4,7 +4,7 @@ import { useStore } from '../lib/store'
 import { PageHeader, StatCard, EmptyState } from '../components/ui'
 import { Ring, AreaChart, Bar } from '../components/Charts'
 import type { RouteName } from '../components/Shell'
-import { byId } from '../lib/bank'
+import { getQuestion } from '../lib/bank'
 
 export function Dashboard({ go }: { go: (r: RouteName, p?: Record<string, string>) => void }) {
   const { stats, bookmarks, attempts, ready } = useStore()
@@ -112,7 +112,7 @@ export function Dashboard({ go }: { go: (r: RouteName, p?: Record<string, string
         ) : (
           <ul className="divide-y divide-navy-100 dark:divide-navy-800">
             {recent.map(a => {
-              const q = byId.get(a.qid)
+              const q = getQuestion(a.qid)
               return (
                 <li key={a.id} className="flex items-center gap-3 py-2.5">
                   <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${a.correct ? 'bg-ok-50 text-ok-600 dark:bg-ok-700/20' : 'bg-bad-50 text-bad-600 dark:bg-bad-700/20'}`}>

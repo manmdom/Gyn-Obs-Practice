@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Play } from 'lucide-react'
-import { QUESTIONS } from '../lib/bank'
+import { allQuestions } from '../lib/bank'
 import { useStore } from '../lib/store'
 import { PageHeader, EmptyState } from '../components/ui'
 import { Solver } from '../components/Solver'
@@ -8,7 +8,7 @@ import { Solver } from '../components/Solver'
 export function Bookmarks({ go }: { go: (r: any, p?: any) => void }) {
   const { bookmarks } = useStore()
   const [started, setStarted] = useState<number[] | null>(null)
-  const ids = QUESTIONS.filter(q => bookmarks.has(q.id)).map(q => q.id)
+  const ids = allQuestions().filter(q => bookmarks.has(q.id)).map(q => q.id)
 
   if (started) return <Solver qids={started} mode="review" title="Bookmarked questions" onExit={() => { setStarted(null); go('bookmarks') }} />
 

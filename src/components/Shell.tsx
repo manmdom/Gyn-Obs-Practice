@@ -2,7 +2,7 @@ import React from 'react'
 import { LayoutDashboard, Library, GraduationCap, Timer, RotateCcw, Bookmark, Moon, Sun, Menu, X, Settings2, Flame } from 'lucide-react'
 import { useStore } from '../lib/store'
 
-export type RouteName = 'dashboard' | 'bank' | 'practice' | 'exam' | 'review' | 'bookmarks' | 'admin'
+export type RouteName = 'dashboard' | 'bank' | 'practice' | 'exam' | 'review' | 'bookmarks' | 'admin' | 'import'
 
 const NAV: { name: RouteName; label: string; short?: string; icon: React.ReactNode }[] = [
   { name: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} /> },

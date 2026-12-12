@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import * as dbx from './db'
+import { setCustom } from './bank'
 import { computeStats, latestMap, type Stats } from './progress'
 import type { Attempt, Bookmark, Note, Report } from './types'
 
@@ -31,7 +32,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<'light' | 'dark'>('light')
 
   const reload = useCallback(async () => {
-    const [a, b, n, r] = await Promise.all([dbx.allAttempts(), dbx.allBookmarks(), dbx.allNotes(), dbx.allReports()])
+    const [a, b, n, r, custom, overrides] = await Promise.all([
+      dbx.allAttempts(), dbx.allBookmarks(), dbx.allNotes(), dbx.allReports(), dbx.allCustom(), dbx.allOverrides(),
+    ])
+    setCustom(custom, overrides)
     setAttempts(a.sort((x, y) => x.ts - y.ts))
     setBookmarks(new Set(b.map(x => x.qid)))
     setNotes(new Map(n.map(x => [x.qid, x.text])))

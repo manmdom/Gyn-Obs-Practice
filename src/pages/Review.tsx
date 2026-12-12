@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { RotateCcw, Bookmark, CircleHelp, Play } from 'lucide-react'
-import { QUESTIONS } from '../lib/bank'
+import { allQuestions } from '../lib/bank'
 import { useStore } from '../lib/store'
 import { latestMap } from '../lib/progress'
 import { PageHeader, EmptyState } from '../components/ui'
@@ -15,9 +15,9 @@ export function Review({ params, go }: { params: Record<string, string>; go: (r:
   const [started, setStarted] = useState<number[] | null>(null)
 
   const lists = useMemo(() => ({
-    wrong: QUESTIONS.filter(q => { const a = latest.get(q.id); return a && !a.correct }).map(q => q.id),
-    unanswered: QUESTIONS.filter(q => !latest.has(q.id)).map(q => q.id),
-    bookmarked: QUESTIONS.filter(q => bookmarks.has(q.id)).map(q => q.id),
+    wrong: allQuestions().filter(q => { const a = latest.get(q.id); return a && !a.correct }).map(q => q.id),
+    unanswered: allQuestions().filter(q => !latest.has(q.id)).map(q => q.id),
+    bookmarked: allQuestions().filter(q => bookmarks.has(q.id)).map(q => q.id),
   }), [latest, bookmarks])
 
   if (started) {

@@ -1,8 +1,8 @@
 import { openDB, type IDBPDatabase } from 'idb'
-import type { Attempt, Bookmark, Note, Report, ExamSession } from './types'
+import type { Attempt, Bookmark, Note, Report, ExamSession, Question } from './types'
 
 const DB_NAME = 'gyn-obs-practice'
-const DB_VERSION = 1
+const DB_VERSION = 2
 
 let dbp: Promise<IDBPDatabase> | null = null
 
@@ -23,6 +23,8 @@ export function db(): Promise<IDBPDatabase> {
         }
         if (!d.objectStoreNames.contains('exams')) d.createObjectStore('exams', { keyPath: 'id', autoIncrement: true })
         if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'k' })
+        if (!d.objectStoreNames.contains('custom')) d.createObjectStore('custom', { keyPath: 'id' })
+        if (!d.objectStoreNames.contains('overrides')) d.createObjectStore('overrides', { keyPath: 'id' })
       },
     })
   }
@@ -89,4 +91,31 @@ export async function getMeta<T>(k: string): Promise<T | undefined> {
 }
 export async function setMeta(k: string, v: unknown): Promise<void> {
   await (await db()).put('meta', { k, v })
+}
+
+
+/* ---------- custom questions & overrides ---------- */
+
+export async function allCustom(): Promise<Question[]> {
+  return (await db()).getAll('custom') as Promise<Question[]>
+}
+export async function putCustom(q: Question): Promise<void> {
+  await (await db()).put('custom', q)
+}
+export async function deleteCustom(id: number): Promise<void> {
+  await (await db()).delete('custom', id)
+}
+export async function allOverrides(): Promise<Record<string, Partial<Question>>> {
+  const rows = (await (await db()).getAll('overrides')) as { id: number; patch: Partial<Question> }[]
+  const out: Record<string, Partial<Question>> = {}
+  for (const r of rows) out[r.id] = r.patch
+  return out
+}
+export async function putOverride(id: number, patch: Partial<Question>): Promise<void> {
+  await (await db()).put('overrides', { id, patch })
+}
+export async function nextCustomId(): Promise<number> {
+  const rows = await allCustom()
+  const max = rows.reduce((m, q) => Math.max(m, q.id), 100000)
+  return Math.max(100001, max + 1)
 }

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { Search, CheckCircle2, XCircle, Circle, ChevronLeft, ChevronRight, Bookmark } from 'lucide-react'
-import { QUESTIONS, AREAS, chaptersOf, search } from '../lib/bank'
+import { allQuestions, AREAS, chaptersOf, search } from '../lib/bank'
 import { useStore } from '../lib/store'
 import { latestMap } from '../lib/progress'
 import { PageHeader } from '../components/ui'
@@ -19,7 +19,7 @@ export function Bank({ go }: { go: (r: any, p?: any) => void }) {
   const [open, setOpen] = useState<number | null>(null)
 
   const list = useMemo(() => {
-    let l = QUESTIONS.filter(q => (area === 'all' || q.area === area) && (chapter === 'all' || q.chapter === chapter) && search(q, term))
+    let l = allQuestions().filter(q => (area === 'all' || q.area === area) && (chapter === 'all' || q.chapter === chapter) && search(q, term))
     if (status === 'unanswered') l = l.filter(q => !latest.has(q.id))
     if (status === 'wrong') l = l.filter(q => { const a = latest.get(q.id); return a && !a.correct })
     if (status === 'correct') l = l.filter(q => latest.get(q.id)?.correct)
@@ -43,7 +43,7 @@ export function Bank({ go }: { go: (r: any, p?: any) => void }) {
 
   return (
     <div>
-      <PageHeader title="Question bank" subtitle={`${QUESTIONS.length} questions across ${chaptersOf('all').length} chapters`} />
+      <PageHeader title="Question bank" subtitle={`${allQuestions().length} questions across ${chaptersOf('all').length} chapters`} />
 
       <div className="card mb-3 p-3">
         <div className="relative">

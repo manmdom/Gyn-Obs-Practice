@@ -30,14 +30,18 @@ export function Practice({ params, go }: { params: Record<string, string>; go: (
 
   const latest = useMemo(() => latestMap(attempts), [attempts])
 
-  const build = (): number[] => {
+  const poolIds = (): number[] => {
     let pool = allQuestions().filter(q => (area === 'all' || q.area === area) && (chapter === 'all' || q.chapter === chapter) && (kind === 'all' || q.kind === kind))
     if (preset === 'cases') pool = pool.filter(q => q.stem.length > 180 || /^Theme:/i.test(q.stem) || /year-old/i.test(q.stem))
     if (preset === 'images') pool = pool.filter(q => figureFor(q) !== null)
     if (status === 'unanswered') pool = pool.filter(q => !latest.has(q.id))
     if (status === 'wrong') pool = pool.filter(q => { const a = latest.get(q.id); return a && !a.correct })
     if (status === 'correct') pool = pool.filter(q => latest.get(q.id)?.correct)
-    let ids = pool.map(q => q.id)
+    return pool.map(q => q.id)
+  }
+
+  const build = (): number[] => {
+    let ids = poolIds()
     if (order === 'shuffle') {
       for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[ids[i], ids[j]] = [ids[j], ids[i]] }
     }
@@ -138,7 +142,7 @@ export function Practice({ params, go }: { params: Record<string, string>; go: (
             <Play size={16} /> Start practising
           </button>
         </div>
-        <p className="mt-3 text-xs text-navy-400">{build().length} questions match your filters.</p>
+        <p className="mt-3 text-xs text-navy-400">{poolIds().length} questions match your filters.</p>
       </div>
     </div>
   )

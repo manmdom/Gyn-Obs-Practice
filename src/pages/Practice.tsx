@@ -5,6 +5,7 @@ import { useStore } from '../lib/store'
 import { latestMap } from '../lib/progress'
 import { PageHeader, Segmented } from '../components/ui'
 import { Solver } from '../components/Solver'
+import { figureFor } from '../lib/media'
 import { getMeta, setMeta } from '../lib/db'
 import { ArrowRight } from 'lucide-react'
 
@@ -14,6 +15,7 @@ export function Practice({ params, go }: { params: Record<string, string>; go: (
   const [chapter, setChapter] = useState<string>(params.chapter || 'all')
   const [status, setStatus] = useState<string>(params.status || 'all')
   const [kind, setKind] = useState<string>(params.kind || 'all')
+  const [preset, setPreset] = useState<string>(params.preset || 'all')
   const [count, setCount] = useState<string>(params.random || '20')
   const [order, setOrder] = useState<'curriculum' | 'shuffle'>('curriculum')
   const [started, setStarted] = useState<number[] | null>(null)
@@ -30,6 +32,8 @@ export function Practice({ params, go }: { params: Record<string, string>; go: (
 
   const build = (): number[] => {
     let pool = allQuestions().filter(q => (area === 'all' || q.area === area) && (chapter === 'all' || q.chapter === chapter) && (kind === 'all' || q.kind === kind))
+    if (preset === 'cases') pool = pool.filter(q => q.stem.length > 180 || /^Theme:/i.test(q.stem) || /year-old/i.test(q.stem))
+    if (preset === 'images') pool = pool.filter(q => figureFor(q) !== null)
     if (status === 'unanswered') pool = pool.filter(q => !latest.has(q.id))
     if (status === 'wrong') pool = pool.filter(q => { const a = latest.get(q.id); return a && !a.correct })
     if (status === 'correct') pool = pool.filter(q => latest.get(q.id)?.correct)
@@ -117,6 +121,11 @@ export function Practice({ params, go }: { params: Record<string, string>; go: (
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <Segmented
+            value={preset}
+            onChange={setPreset}
+            options={[{ value: 'all', label: 'All' }, { value: 'cases', label: 'Clinical cases' }, { value: 'images', label: 'With images' }]}
+          />
           <Segmented
             value={order}
             onChange={setOrder}

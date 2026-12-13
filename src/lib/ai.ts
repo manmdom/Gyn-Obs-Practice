@@ -12,9 +12,11 @@ export interface AIConfig {
   maxTokens: number
 }
 
+const ENV_ENDPOINT = import.meta.env.VITE_AI_ENDPOINT || ''
+
 export const DEFAULT_AI: AIConfig = {
-  endpoint: '',
-  model: 'gemini-2.0-flash',
+  endpoint: ENV_ENDPOINT,
+  model: 'gemini-3.5-flash-lite',
   enabled: true,
   lang: 'en',
   dailyLimit: 60,
@@ -22,8 +24,10 @@ export const DEFAULT_AI: AIConfig = {
 }
 
 export async function loadConfig(): Promise<AIConfig> {
-  const saved = await getMeta<Partial<AIConfig>>('ai-config')
-  return { ...DEFAULT_AI, ...(saved || {}) }
+  const saved = (await getMeta<Partial<AIConfig>>('ai-config')) || {}
+  const merged = { ...DEFAULT_AI, ...saved }
+  if (ENV_ENDPOINT && !saved.endpoint) merged.endpoint = ENV_ENDPOINT
+  return merged
 }
 export async function saveConfig(c: Partial<AIConfig>): Promise<AIConfig> {
   const next = { ...(await loadConfig()), ...c }

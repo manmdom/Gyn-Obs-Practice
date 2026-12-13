@@ -20,7 +20,10 @@ export async function chatsForQuestion(qid: number): Promise<Conversation[]> {
   return (await listChats()).filter(c => c.qid === qid)
 }
 export async function saveChat(c: Conversation): Promise<number> {
-  const id = await (await db()).put('chats', { ...c, updatedAt: Date.now() })
+  const payload: any = { ...c, updatedAt: Date.now() }
+  // an autoIncrement store rejects an object whose key path is present but undefined
+  if (payload.id === undefined || payload.id === null) delete payload.id
+  const id = await (await db()).put('chats', payload)
   return id as unknown as number
 }
 export async function getChat(id: number): Promise<Conversation | undefined> {

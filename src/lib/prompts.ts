@@ -50,16 +50,17 @@ export function questionBlock(ctx: QuestionCtx): string {
   lines.push(`QUESTION ID: ${q.id}`)
   lines.push(`AREA: ${q.area}  CHAPTER: ${q.chapter}  TYPE: ${q.kind}`)
   lines.push(`STEM: ${q.stem}`)
+  const L = (i: number) => LETTERS[i] || String.fromCharCode(65 + i)
   lines.push('OPTIONS:')
-  q.options.forEach((o, i) => lines.push(`  ${LETTERS[i]}. ${o}`))
+  q.options.forEach((o, i) => lines.push(`  ${L(i)}. ${o}`))
 
   const restricted = !!ctx.examMode && !ctx.submitted
   if (!restricted) {
-    lines.push(`OFFICIAL ANSWER: ${LETTERS[q.answer]}. ${q.options[q.answer]}`)
+    lines.push(`OFFICIAL ANSWER: ${L(q.answer)}. ${q.options[q.answer]}`)
     if (q.why) lines.push(`EXISTING EXPLANATION: ${q.why}`)
     if (q.hy) lines.push(`HIGH-YIELD NOTE IN THE BANK: ${q.hy}`)
     if (ctx.selected !== undefined && ctx.selected !== null) {
-      lines.push(`STUDENT SELECTED: ${LETTERS[ctx.selected]}. ${q.options[ctx.selected]}`)
+      lines.push(`STUDENT SELECTED: ${L(ctx.selected)}. ${q.options[ctx.selected]}`)
       lines.push(`STUDENT WAS ${ctx.selected === q.answer ? 'CORRECT' : 'INCORRECT'}.`)
     }
   } else {

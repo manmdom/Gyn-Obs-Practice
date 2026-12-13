@@ -13,6 +13,10 @@ import { allQuestions, getQuestion, shuffle, LETTERS } from './bank'
 
 export interface Topic { area: Area | 'Mixed'; chapter: string; qids: number[] }
 
+/** Option letters A–J. The bank has EMQs with up to 10 options, more than bank.LETTERS (A–H). */
+export const ALL_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J']
+export const letterOf = (i: number): string => ALL_LETTERS[i] || String.fromCharCode(65 + i)
+
 let TOPICS: Topic[] | null = null
 
 export function topics(): Topic[] {

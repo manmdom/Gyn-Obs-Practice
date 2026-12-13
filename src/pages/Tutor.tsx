@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Sparkles, Send, Plus, Trash2, Loader2, Languages, AlertTriangle, MessageSquare, Pencil } from 'lucide-react'
 import { PageHeader } from '../components/ui'
 import { Markdown } from '../lib/md'
+import { StudyOnlyNotice } from '../components/AINotice'
 import { loadConfig, saveConfig, isConfigured, streamChat, usageLeft, usageToday, bumpUsage, type AIConfig, type Lang, type Mode } from '../lib/ai'
 import { buildSystem } from '../lib/prompts'
 import { listChats, saveChat, deleteChat, renameChat, type Conversation, type ChatMsg } from '../lib/chats'
@@ -165,6 +166,8 @@ export function Tutor({ go }: { go: (r: any) => void }) {
             />
             <button className="btn-primary h-[44px] px-3" disabled={!input.trim() || busy} onClick={() => { const t = input; setInput(''); send(t) }}><Send size={16} /></button>
           </div>
+
+          <StudyOnlyNotice lang={cfg.lang} />
         </div>
       </div>
     </div>

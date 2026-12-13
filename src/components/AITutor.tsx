@@ -4,6 +4,7 @@ import type { Question } from '../lib/types'
 import { loadConfig, isConfigured, streamChat, usageLeft, bumpUsage, type AIConfig, type Lang, type Mode, AINotConfigured, type Msg } from '../lib/ai'
 import { buildSystem } from '../lib/prompts'
 import { Markdown } from '../lib/md'
+import { StudyOnlyNotice } from './AINotice'
 import { chatsForQuestion, saveChat, type ChatMsg } from '../lib/chats'
 
 interface Props {
@@ -206,6 +207,8 @@ export function AITutor({ q, selected, submitted, examMode, onClose }: Props) {
           <Send size={16} />
         </button>
       </div>
+
+      <StudyOnlyNotice lang={(cfg?.lang || 'en') as Lang} />
     </div>
   )
 }

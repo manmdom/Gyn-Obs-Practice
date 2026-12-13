@@ -111,6 +111,17 @@ export function Admin({ go }: { go: (r: any) => void }) {
                 </select>
               </div>
             </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="label">Fallback proxy URL (optional)</label>
+                <input className="input" placeholder="https://gyn-obs-ai-or.<account>.workers.dev" value={ai.fallbackEndpoint || ''} onChange={e => setAi({ ...ai, fallbackEndpoint: e.target.value })} />
+                <p className="mt-1 text-[11px] text-navy-400">Tried only when the main proxy fails. Leave empty to disable.</p>
+              </div>
+              <div>
+                <label className="label">Fallback model (optional)</label>
+                <input className="input" placeholder="e.g. a free OpenRouter model" value={ai.fallbackModel || ''} onChange={e => setAi({ ...ai, fallbackModel: e.target.value })} />
+              </div>
+            </div>
             <label className="flex items-center gap-2 text-sm font-semibold text-navy-700 dark:text-navy-200">
               <input type="checkbox" checked={ai.enabled} onChange={e => setAi({ ...ai, enabled: e.target.checked })} className="h-4 w-4 rounded border-navy-300" />
               Enable the AI tutor for students

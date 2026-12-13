@@ -68,8 +68,51 @@ export function questionBlock(ctx: QuestionCtx): string {
   return lines.join('\n')
 }
 
-export function buildSystem(mode: Mode, lang: Lang, ctx?: QuestionCtx): string {
+export function buildSystem(mode: Mode, lang: Lang, ctx?: QuestionCtx, bank?: BankCtx): string {
   const parts = [BASE, SAFETY, LANG_RULE[lang], MODES[mode]]
+  if (bank?.catalog) parts.push(bankBlock(bank.catalog))
+  if (bank?.quiz) parts.push(quizBlock(bank.quiz))
   if (ctx) parts.push('---\nYou are discussing this specific question with the student:\n' + questionBlock(ctx))
   return parts.join('\n\n')
 }
+
+export interface QuizCtx {
+  chapter: string
+  area: string
+  index: number          // 1-based position of the question on screen
+  total: number
+  correct: number
+  answered: number
+  current?: { q: Question; choice: number | null; correct: boolean | null }
+}
+
+export interface BankCtx {
+  catalog?: string       // compact topic index of the question bank
+  quiz?: QuizCtx
+}
+
+const BANK_RULES = `The question bank on this platform
+- The bank below is the real question bank shipped with this app. Each line is: area | topic | number of questions.
+- When the student asks what you can test them on, or names a topic you are unsure about, use this index and write topic names exactly as listed.
+- When the student asks to be tested ("اختبرني في …", "quiz me on …", "امتحني في …"), the app itself opens a bank quiz: it shows the exact question from the bank and grades the answer. Do not re-ask that question or invent a different one.
+- Never present a question you wrote yourself as coming from the bank. Any practice MCQ you write must be labelled "AI-generated, not from the bank".
+- You cannot add, edit or delete questions in the bank.`
+
+export function bankBlock(catalog: string): string {
+  return `${BANK_RULES}\n\n${catalog}`
+}
+
+export function quizBlock(z: QuizCtx): string {
+  const lines: string[] = []
+  lines.push(`BANK QUIZ IN PROGRESS — topic: ${z.area} · ${z.chapter}. Question ${z.index} of ${z.total}. Answered so far: ${z.answered}, correct: ${z.correct}.`)
+  lines.push('The app shows this exact question from the bank and has already graded the answer. Do not restate the question unless the student asks. Explain the reasoning: why the correct option is correct, why each chosen/other option is wrong, and the exam point to remember. Keep it tight (6-12 lines) and end with one line the student can memorise.')
+  if (z.current) {
+    const { q, choice, correct } = z.current
+    lines.push('---\nThe question on screen:')
+    lines.push(questionBlock({ q, selected: choice, submitted: true }))
+    if (choice === null) lines.push('STUDENT HAS NOT ANSWERED YET. Do not reveal or hint at the answer.')
+    else lines.push(`THE APP GRADED THIS ANSWER: ${correct ? 'CORRECT' : 'INCORRECT'}. Use that grade; do not contradict it, and do not re-grade.`)
+  }
+  return lines.join('\n')
+}
+

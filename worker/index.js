@@ -15,6 +15,51 @@ const CORS = (origin) => ({
   'Access-Control-Allow-Headers': 'content-type',
 })
 
+/**
+ * OpenRouter fallback (free models). Same request shape in, SSE `data:` chunks out,
+ * but in the OpenAI format: {"choices":[{"delta":{"content":"..."}}]}.
+ * Configure OPENROUTER_API_KEY and optionally OPENROUTER_MODEL on the worker.
+ */
+async function openrouter(body, env, origin) {
+  if (!env.OPENROUTER_API_KEY) {
+    return new Response(JSON.stringify({ error: 'OPENROUTER_API_KEY is not set on the worker' }), {
+      status: 500, headers: { ...CORS(origin), 'content-type': 'application/json' },
+    })
+  }
+  const model = env.OPENROUTER_MODEL || 'meta-llama/llama-3.3-70b-instruct:free'
+  const system = body.system || ''
+  const messages = Array.isArray(body.messages) ? body.messages : []
+  const maxTokens = Math.min(body.maxTokens || 1200, 4096)
+  const upstream = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
+      'HTTP-Referer': env.ALLOWED_ORIGIN || 'https://manmdom.github.io',
+      'X-Title': 'Gyn-Obs Practice',
+    },
+    body: JSON.stringify({
+      model,
+      stream: true,
+      max_tokens: maxTokens,
+      temperature: 0.4,
+      messages: [
+        ...(system ? [{ role: 'system', content: system }] : []),
+        ...messages.map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '') })),
+      ],
+    }),
+  })
+  if (!upstream.ok || !upstream.body) {
+    const detail = await upstream.text().catch(() => '')
+    return new Response(JSON.stringify({ error: 'OpenRouter failed', status: upstream.status, detail: detail.slice(0, 500) }), {
+      status: 502, headers: { ...CORS(origin), 'content-type': 'application/json' },
+    })
+  }
+  return new Response(upstream.body, {
+    headers: { ...CORS(origin), 'content-type': 'text/event-stream', 'cache-control': 'no-store' },
+  })
+}
+
 export default {
   async fetch(request, env) {
     const origin = env.ALLOWED_ORIGIN || '*'
@@ -29,6 +74,9 @@ export default {
 
     let body
     try { body = await request.json() } catch { return new Response('Bad JSON', { status: 400, headers: CORS(origin) }) }
+
+    const wantsOpenRouter = body.provider === 'openrouter' || String(body.model || '').startsWith('openrouter/')
+    if (wantsOpenRouter || !env.GEMINI_API_KEY) return openrouter(body, env, origin)
 
     const model = body.model || 'gemini-2.0-flash'
     const system = body.system || ''
@@ -55,6 +103,10 @@ export default {
 
     if (!upstream.ok || !upstream.body) {
       const detail = await upstream.text().catch(() => '')
+      // Gemini quota / outage → try the free OpenRouter model when a key is configured
+      if (env.OPENROUTER_API_KEY && (upstream.status === 429 || upstream.status >= 500)) {
+        return openrouter(body, env, origin)
+      }
       return new Response(JSON.stringify({ error: 'Upstream failed', status: upstream.status, detail: detail.slice(0, 500) }), {
         status: 502, headers: { ...CORS(origin), 'content-type': 'application/json' },
       })

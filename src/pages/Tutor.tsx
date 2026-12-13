@@ -90,7 +90,7 @@ export function Tutor({ go }: { go: (r: any) => void }) {
   const startQuiz = (topic: { area: string; chapter: string; qids: number[] }, n: number, asked?: string) => {
     const qs = pickQuestions(topic as Topic, n)
     if (!qs.length) return
-    const intro = `**Bank quiz · اختبار من بنك الأسئلة** — ${qs.length} ${ar ? 'أسئلة' : 'questions'} من ${topic.area} · ${topic.chapter}.\n\n${ar ? 'جاوب على السؤال فوق الكارت (أو اكتب الحرف A–E). كل جواب نصححه ونشرحه من بنك الأسئلة نفسه، وفي الآخر تطلع النتيجة.' : 'Answer on the card above (or type the letter A–E). Every answer is marked and explained from the bank itself, then you get the score.'}`
+    const intro = `**Bank quiz · اختبار من بنك الأسئلة** — ${qs.length} ${ar ? 'أسئلة' : 'questions'} من ${topic.area} · ${topic.chapter}.\n\n${ar ? 'جاوب على الكارت فوق (أو اكتب حرف الجواب). كل جواب نصححه ونشرحه من بنك الأسئلة نفسه، وفي الآخر تطلع النتيجة.' : 'Answer on the card above (or type the option letter). Every answer is marked and explained from the bank itself, then you get the score.'}`
     const next: ChatMsg[] = [
       ...msgs,
       ...(asked ? [{ role: 'user' as const, content: asked, ts: Date.now(), mode }] : []),
